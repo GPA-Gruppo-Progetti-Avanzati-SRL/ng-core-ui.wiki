@@ -60,11 +60,46 @@ Il file viene servito staticamente dall'applicazione e letto a runtime:
   "appId": "my-app",
   "appDescription": "La mia applicazione",
   "theme": "gpa",
-  "logoutPath": "/logout"
+  "logoutPath": "/logout",
+  "properties": {
+    "homeTitle": "Benvenuto",
+    "homeSubTitle": "Seleziona una funzione dal menu laterale"
+  }
 }
 ```
 
+> `homeTitle` e `homeSubTitle` sono usati dalla home page generata (vedi sotto). Gli altri campi `properties` sono liberi.
+
 Vedi → [Configurazione ambiente](Configuration) per tutti i campi disponibili.
+
+---
+
+## La home page generata
+
+Lo schematic crea una home page funzionale in `src/app/pages/home/`. La pagina mostra automaticamente una griglia di card per ogni voce di menu dell'utente autenticato:
+
+```html
+<core-page-header [title]="homeTitle()" [subtitle]="homeSubTitle()" />
+<div class="ui:flex ui:flex-wrap ui:gap-6 ui:justify-start ui:pl-8 ui:pt-4">
+  @for (path of menu(); track path.id) {
+    <core-card
+      [title]="path.description || path.id"
+      [icon]="path.icon || 'language'"
+      [subtitle]="path.description || path.id"
+      buttonLabel="Procedi"
+      (buttonClick)="navigate(path.path!)"
+    />
+  }
+</div>
+```
+
+Il componente inietta `SystemService` e usa tre computed signals:
+
+| Signal | Sorgente | Descrizione |
+|--------|----------|-------------|
+| `menu` | `menuTreeSig()` | Voci di menu filtrate (esclusa la root `/`) |
+| `homeTitle` | `environment.properties.homeTitle` | Titolo della pagina |
+| `homeSubTitle` | `environment.properties.homeSubTitle` | Sottotitolo della pagina |
 
 ---
 

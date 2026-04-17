@@ -13,8 +13,9 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
   "logoUrl": "https://cdn.example.com/logo-myapp.png",
   "encryptToken": false,
   "properties": {
-    "apiBaseUrl": "https://api.example.com",
-    "maxUploadMb": 10
+    "homeTitle": "Benvenuto",
+    "homeSubTitle": "Seleziona una funzione dal menu laterale",
+    "apiBaseUrl": "https://api.example.com"
   }
 }
 ```
@@ -29,7 +30,7 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
 | `logoutPath` | `string` | ✓ | URL di logout (link nel layout) |
 | `logoUrl` | `string` | — | URL del logo mostrato nell'app-switcher (HTTPS, CDN, path relativo). Se assente, il logo non viene visualizzato |
 | `encryptToken` | `boolean` | — | Se `true`, la risposta del token endpoint è cifrata con AES-GCM usando `appId` come chiave |
-| `properties` | `Record<string, unknown>` | — | Configurazione arbitraria app-specific, accessibile via `SystemService.getEnvironmentProperty(key)` |
+| `properties` | `Record<string, unknown>` | — | Configurazione arbitraria app-specific, accessibile via `SystemService.getEnvironmentProperty(key)`. Convenzione: `homeTitle` e `homeSubTitle` sono usati dalla home page generata dallo schematic |
 
 ---
 
