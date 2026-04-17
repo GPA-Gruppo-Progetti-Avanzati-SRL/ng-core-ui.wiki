@@ -88,7 +88,7 @@ Il tema viene applicato automaticamente in base al campo `theme` nel file di amb
 | Valore | Colore primario | Colore terziario |
 |--------|----------------|-----------------|
 | `gpa` | `#274c77` (blu) | `#cae9ff` (celeste) |
-| `poste` | `#1B44B5` (blu Poste) | `#EBDD49` (giallo) |
-| `bnl` | `#06975e` (verde BNL) | `#aff452` (lime) |
+| `cobalt` | `#1B44B5` (blu cobalto) | `#EBDD49` (giallo dorato) |
+| `forest` | `#06975e` (verde foresta) | `#aff452` (lime) |
 
 Vedi → [Temi e branding](Theming) per i dettagli tecnici.

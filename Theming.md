@@ -6,11 +6,11 @@ La libreria usa Angular Material 3 come sistema di design e Tailwind CSS v4 per 
 
 ## Temi disponibili
 
-| Valore `theme` | Colore primario | Colore terziario | Uso |
-|----------------|----------------|-----------------|-----|
-| `gpa` | `#274c77` (blu) | `#cae9ff` (celeste) | Default GPA |
-| `poste` | `#1B44B5` (blu Poste) | `#EBDD49` (giallo) | Applicazioni Poste |
-| `bnl` | `#06975e` (verde BNL) | `#aff452` (lime) | Applicazioni BNL |
+| Valore `theme` | Colore primario | Colore terziario |
+|----------------|----------------|-----------------|
+| `gpa` | `#274c77` (blu) | `#cae9ff` (celeste) |
+| `cobalt` | `#1B44B5` (blu cobalto) | `#EBDD49` (giallo dorato) |
+| `forest` | `#06975e` (verde foresta) | `#aff452` (lime) |
 
 Il tema si seleziona nel file `environment.json`:
 
@@ -25,13 +25,13 @@ Il tema si seleziona nel file `environment.json`:
 ## Architettura dei temi
 
 ```
-environment.json { theme: "gpa" }
+environment.json { theme: "cobalt" }
         ↓
-StyleManagerService.setTheme("gpa")
+StyleManagerService.setTheme("cobalt")
         ↓
-<body class="gpa">
+<body class="cobalt">
         ↓
-styles/_gpa-theme.scss    → --mat-sys-* tokens (Angular Material 3)
+styles/_cobalt-theme.scss → --mat-sys-* tokens (Angular Material 3)
         ↓
 styles/_color-bridge.scss → --color-*: var(--mat-sys-*) (Tailwind bridge)
         ↓
@@ -89,14 +89,20 @@ con stile circolare (`border-radius: 50%`, `object-fit: cover`, 96×96 px).
 1. Creare `styles/_mytema-colors.scss` con le variabili colore MD3
 2. Creare `styles/_mytema-theme.scss` che include il color bridge:
    ```scss
+   @use 'mytema-colors' as mytema-theme;
+   @use 'color-bridge';
+
    .mytema {
+     @include mat.all-component-themes($mytema-theme);
+     @include mat.system-level-colors($mytema-theme);
+     @include mat.system-level-typography($mytema-theme);
      @include color-bridge.apply();
-     // variabili tema
    }
    ```
-3. Importare in `themes.scss`
-4. Eseguire `npm run build:components-css`
-5. Configurare `logoUrl` in `environment.json` se si vuole mostrare un logo
+3. Aggiungere `mytema` all'array `knownThemes` in `style-manager.service.ts`
+4. Aggiungere `@forward 'mytema-theme'` in `themes.scss`
+5. Eseguire `npm run build:components-css`
+6. Configurare `logoUrl` in `environment.json` se si vuole mostrare un logo
 
 ---
 
