@@ -10,6 +10,7 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
   "appDescription": "La mia applicazione",
   "theme": "gpa",
   "logoutPath": "/logout",
+  "logoUrl": "https://cdn.example.com/logo-myapp.png",
   "encryptToken": false,
   "properties": {
     "apiBaseUrl": "https://api.example.com",
@@ -26,6 +27,7 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
 | `appDescription` | `string` | ✓ | Nome applicazione mostrato nella toolbar |
 | `theme` | `string` | ✓ | Tema grafico: `gpa`, `poste`, `bnl` |
 | `logoutPath` | `string` | ✓ | URL di logout (link nel layout) |
+| `logoUrl` | `string` | — | URL del logo mostrato nell'app-switcher (HTTPS, CDN, path relativo). Se assente, il logo non viene visualizzato |
 | `encryptToken` | `boolean` | — | Se `true`, la risposta del token endpoint è cifrata con AES-GCM usando `appId` come chiave |
 | `properties` | `Record<string, unknown>` | — | Configurazione arbitraria app-specific, accessibile via `SystemService.getEnvironmentProperty(key)` |
 

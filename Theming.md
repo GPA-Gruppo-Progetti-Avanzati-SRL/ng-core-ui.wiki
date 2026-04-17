@@ -65,11 +65,22 @@ I mapping `--color-*: var(--mat-sys-*)` sono dichiarati **dentro i selettori `.g
 
 ## Logo applicazione (app-switcher)
 
-Ogni tema mostra un logo nel pannello app-switcher. Il logo è definito tramite la variabile CSS `--layout-logo-url` in ogni file tema.
+Il logo viene mostrato nel pannello app-switcher se il campo `logoUrl` è presente in `environment.json`:
 
-I file immagine vanno in `assets/themes/logos/` con **nome univoco tra i temi** (esbuild piattisce tutti gli asset in `media/` — stessi nomi causano collisioni).
+```json
+{
+  "logoUrl": "https://cdn.example.com/logo-myapp.png"
+}
+```
 
-I loghi vengono embeddati come base64 data URI da `npm run build:embed-logos` nello script `scripts/embed-logos.mjs` in `styles/_logos.scss`.
+Il valore può essere qualsiasi URL pubblicamente raggiungibile (HTTPS, CDN, path relativo all'origine). Se il campo è assente o `undefined`, il logo non viene mostrato.
+
+Il componente renderizza:
+```html
+<img class="app-logo-img" [src]="environment()!.logoUrl" alt="Logo" />
+```
+
+con stile circolare (`border-radius: 50%`, `object-fit: cover`, 96×96 px).
 
 ---
 
@@ -84,8 +95,8 @@ I loghi vengono embeddati come base64 data URI da `npm run build:embed-logos` ne
    }
    ```
 3. Importare in `themes.scss`
-4. Aggiungere il logo in `assets/themes/logos/logo-mytema.png`
-5. Eseguire `npm run build:embed-logos` e `npm run build:components-css`
+4. Eseguire `npm run build:components-css`
+5. Configurare `logoUrl` in `environment.json` se si vuole mostrare un logo
 
 ---
 

@@ -47,6 +47,14 @@ Shell completa dell'applicazione. Include:
 
 Pannello laterale destro che mostra le applicazioni disponibili ricevute dal token (`appsSig`). L'app corrente è disabilitata. Include anche il link logout e la versione build (`AppVersion`, `AppSha`).
 
+Se `environment.json` contiene il campo `logoUrl`, viene mostrato un logo circolare in cima al pannello:
+
+```json
+{ "logoUrl": "https://cdn.example.com/logo-myapp.png" }
+```
+
+Se il campo è assente, il logo non compare.
+
 ---
 
 ## Componenti già integrati
