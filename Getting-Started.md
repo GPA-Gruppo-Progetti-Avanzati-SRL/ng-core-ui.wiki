@@ -1,0 +1,114 @@
+# Installazione e setup
+
+## Prerequisiti
+
+- Node.js 20+
+- Angular CLI 21+
+- Un progetto Angular 21 esistente
+
+---
+
+## 1. Crea il progetto Angular
+
+```bash
+ng new my-app --routing --style=scss
+cd my-app
+```
+
+---
+
+## 2. Aggiungi la libreria
+
+```bash
+ng add @gpa-gruppo-progetti-avanzati-srl/ng-core-ui
+```
+
+Lo schematic configura automaticamente tutto il necessario:
+
+| File / azione | Cosa viene fatto |
+|---------------|-----------------|
+| `package.json` | Allinea `@angular/material`, `tailwindcss`, `@tailwindcss/postcss` alle versioni target; aggiunge `generate-routes` e `generate-page` |
+| `.postcssrc.json` | Creato con plugin `@tailwindcss/postcss` |
+| `angular.json` | Aggiunge stili (`fonts.scss`, `tailwind-app.css`, `components.css`, `themes.scss`), mapping assets, budget raddoppiati, `preserveSymlinks` |
+| `src/tailwind-app.css` | Entry point Tailwind per l'app (utilities + `mat-theme-bridge.css` + `@custom-variant ui`) |
+| `src/fonts.scss` | `@font-face` per Roboto e Material Icons |
+| `src/styles.scss` | Aggiunge `@use "tailwindcss"` e `@source` per ng-core-ui |
+| `src/declarations.d.ts` | Dichiara `AppSha` e `AppVersion` come costanti globali build-time |
+| `src/app/app.config.ts` | `provideRouter(toRoutes(APP_ROUTES))`, `provideGPAUICore()`, `provideHttpClient()` |
+| `src/app/app.routes.config.ts` | Array `CoreRoute[]` con una home route iniziale |
+| `src/app/pages/home/` | Componente home di esempio |
+| `src/app/app.html` | Sostituito con `<router-outlet />` |
+
+### Opzioni dello schematic
+
+| Opzione | Default | Descrizione |
+|---------|---------|-------------|
+| `--project` | — | Nome progetto Angular target |
+| `--frontdoor` | `false` | Abilita integrazione Opem Front Door |
+| `--baseHref` | `__BASE_HREF__` | Base href per build di produzione |
+| `--tokenUrl` | `/api/token` | Endpoint token (o `/api/core/acl` con FD) |
+| `--environmentUrl` | `/environment/environment.json` | Endpoint ambiente (o `/api/core/environment` con FD) |
+
+---
+
+## 3. Configura `environment.json`
+
+Il file viene servito staticamente dall'applicazione e letto a runtime:
+
+```json
+{
+  "appId": "my-app",
+  "appDescription": "La mia applicazione",
+  "theme": "gpa",
+  "logoutPath": "/logout"
+}
+```
+
+Vedi → [Configurazione ambiente](Configuration) per tutti i campi disponibili.
+
+---
+
+## 4. Dichiara le rotte
+
+Modifica `src/app/app.routes.config.ts`:
+
+```typescript
+import type { CoreRoute } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+
+export const APP_ROUTES: CoreRoute[] = [
+  {
+    id: 'cap:my-app:ui:home',
+    path: '',
+    description: 'Home',
+    icon: 'home',
+    ismenu: true,
+    order: 0,
+    loadComponent: () =>
+      import('./pages/home/home.component').then(m => m.HomeComponent),
+  },
+];
+```
+
+Vedi → [Routing e permessi](Routing) per la struttura completa.
+
+---
+
+## 5. Build con costanti build-time
+
+```bash
+ng build --configuration production \
+  --define "AppVersion='1.2.3'" \
+  --define "AppSha='$(git rev-parse --short HEAD)'"
+```
+
+`AppVersion` e `AppSha` vengono mostrati nel pannello laterale del layout.
+
+---
+
+## 6. Integrazione Opem Front Door
+
+```bash
+ng add @gpa-gruppo-progetti-avanzati-srl/ng-core-ui --frontdoor
+```
+
+Configura automaticamente `deployUrl`, `tokenUrl` (`/api/core/acl`) e `environmentUrl` (`/api/core/environment`).

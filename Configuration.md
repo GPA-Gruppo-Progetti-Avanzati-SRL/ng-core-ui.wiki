@@ -1,0 +1,92 @@
+# Configurazione ambiente
+
+## `environment.json`
+
+File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato in modo che sia raggiungibile all'URL configurato (default: `/environment/environment.json`).
+
+```json
+{
+  "appId": "my-app",
+  "appDescription": "La mia applicazione",
+  "theme": "gpa",
+  "logoutPath": "/logout",
+  "encryptToken": false,
+  "properties": {
+    "apiBaseUrl": "https://api.example.com",
+    "maxUploadMb": 10
+  }
+}
+```
+
+### Campi
+
+| Campo | Tipo | Obbligatorio | Descrizione |
+|-------|------|:---:|-------------|
+| `appId` | `string` | ✓ | Identificativo applicazione. Usato come header `AppId` nella chiamata token e come chiave di cifratura se `encryptToken: true` |
+| `appDescription` | `string` | ✓ | Nome applicazione mostrato nella toolbar |
+| `theme` | `string` | ✓ | Tema grafico: `gpa`, `poste`, `bnl` |
+| `logoutPath` | `string` | ✓ | URL di logout (link nel layout) |
+| `encryptToken` | `boolean` | — | Se `true`, la risposta del token endpoint è cifrata con AES-GCM usando `appId` come chiave |
+| `properties` | `Record<string, unknown>` | — | Configurazione arbitraria app-specific, accessibile via `SystemService.getEnvironmentProperty(key)` |
+
+---
+
+## `provideGPAUICore()`
+
+Chiamato in `app.config.ts`. Accetta opzioni opzionali per sovrascrivere gli URL di default:
+
+```typescript
+// app.config.ts
+import { provideGPAUICore } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(toRoutes(APP_ROUTES)),
+    provideGPAUICore(),                          // URL di default
+    provideHttpClient(withInterceptors([...])),
+  ]
+};
+```
+
+```typescript
+// Con URL personalizzati
+provideGPAUICore({
+  tokenUrl:       '/api/v2/token',
+  environmentUrl: '/config/env.json',
+})
+```
+
+| Opzione | Default | Descrizione |
+|---------|---------|-------------|
+| `tokenUrl` | `/api/token` | Endpoint da cui la libreria recupera token e permessi utente |
+| `environmentUrl` | `/environment/environment.json` | Endpoint del file di ambiente |
+
+---
+
+## Lettura delle `properties` a runtime
+
+```typescript
+readonly system = inject(SystemService);
+
+// lettura singola proprietà
+const apiBase = this.system.getEnvironmentProperty('apiBaseUrl') as string;
+
+// come computed signal
+readonly apiBase = computed(() =>
+  this.system.environmentProperties()['apiBaseUrl'] as string
+);
+```
+
+---
+
+## Temi disponibili
+
+Il tema viene applicato automaticamente in base al campo `theme` nel file di ambiente.
+
+| Valore | Colore primario | Colore terziario |
+|--------|----------------|-----------------|
+| `gpa` | `#274c77` (blu) | `#cae9ff` (celeste) |
+| `poste` | `#1B44B5` (blu Poste) | `#EBDD49` (giallo) |
+| `bnl` | `#06975e` (verde BNL) | `#aff452` (lime) |
+
+Vedi → [Temi e branding](Theming) per i dettagli tecnici.

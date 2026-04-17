@@ -1,0 +1,70 @@
+# MainLayoutComponent
+
+Shell completa dell'applicazione. Include:
+- **Sidenav** laterale sinistra collassabile con le voci di menu
+- **Toolbar** superiore con menu burger, titolo app, nome utente, logout
+- **App-switcher** laterale destro con accesso alle altre applicazioni GPA
+- **Router outlet** per il contenuto della pagina corrente
+- `<core-toast />`, `<core-confirm />`, `<core-alert />` già integrati
+
+> Non è necessario usare `MainLayoutComponent` direttamente — viene applicato automaticamente da `toRoutes()` a tutte le rotte dichiarate in `APP_ROUTES`.
+
+---
+
+## Come funziona
+
+`toRoutes(APP_ROUTES)` genera una struttura del tipo:
+
+```
+/                          ← MainLayoutComponent + MenuGuard
+├── ''                     ← HomeComponent
+├── 'users'                ← UsersComponent
+├── 'users/:id'            ← UserDetailComponent
+├── 'forbidden'            ← ForbiddenComponent
+└── '**'                   ← NotFoundComponent
+```
+
+---
+
+## Sidenav
+
+- Mostra le rotte con `ismenu: true`, ordinate per `order`
+- Icona + etichetta per ogni voce
+- Si collassa a icone-only tramite il bottone burger nella toolbar
+- La larghezza in stato espanso viene misurata dinamicamente sul testo effettivo
+
+## Toolbar
+
+| Elemento | Descrizione |
+|----------|-------------|
+| Bottone burger | Espande/collassa la sidenav |
+| Titolo | `appDescription` da `environment.json` |
+| Nome utente | `whoamiSig().user` dal token |
+| Icona logout | Naviga a `environment.logoutPath` |
+| Icona `more_vert` | Apre l'app-switcher laterale destro |
+
+## App-switcher
+
+Pannello laterale destro che mostra le applicazioni disponibili ricevute dal token (`appsSig`). L'app corrente è disabilitata. Include anche il link logout e la versione build (`AppVersion`, `AppSha`).
+
+---
+
+## Componenti già integrati
+
+`core-toast`, `core-confirm` e `core-alert` sono già presenti nel template del `MainLayoutComponent`. **Non è necessario aggiungere questi tag nelle pagine.**
+
+Se si usa `SimpleLayoutComponent` o un layout personalizzato, aggiungerli manualmente:
+
+```html
+<core-toast />
+<core-confirm />
+<core-alert />
+```
+
+---
+
+## Vedi anche
+
+- → [SimpleLayout](Layout-Simple) — layout senza sidenav
+- → [Routing e permessi](Routing) — come configurare le rotte
+- → [Toast](Component-Toast), [Confirm](Component-Confirm), [Alert](Component-Alert)
