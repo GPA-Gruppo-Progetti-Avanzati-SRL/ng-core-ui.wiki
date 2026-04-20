@@ -28,7 +28,7 @@ Chiamate concorrenti riusano la stessa `Promise` (deduplicazione automatica).
 |--------|------|-------------|
 | `whoamiSig` | `{ user: string, roles: string[] \| null, capabilities: string[] \| null } \| null` | Utente autenticato e sue capability |
 | `pathsSig` | `PathNode[] \| null` | Tutti i path consentiti ricevuti dal token |
-| `menuTreeSig` | `PathNode[] \| null` | Nodi con `ismenu: true`, ordinati per `order` |
+| `menuTreeSig` | `PathNode[] \| null` | Nodi con `menu: true`, ordinati per `order` |
 | `appsSig` | `App[] \| null` | Applicazioni disponibili nell'app-switcher |
 | `sitesSig` | `Site[] \| null` | Siti disponibili |
 | `environmentSig` | `Environment \| null` | Configurazione runtime dal file di ambiente |

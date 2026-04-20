@@ -28,7 +28,7 @@ Shell completa dell'applicazione. Include:
 
 ## Sidenav
 
-- Mostra le rotte con `ismenu: true`, ordinate per `order`
+- Mostra le rotte con `menu: true`, ordinate per `order`
 - Icona + etichetta per ogni voce
 - Si collassa a icone-only tramite il bottone burger nella toolbar
 - La larghezza in stato espanso viene misurata dinamicamente sul testo effettivo

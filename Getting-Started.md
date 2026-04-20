@@ -116,7 +116,7 @@ export const APP_ROUTES: CoreRoute[] = [
     path: '',
     description: 'Home',
     icon: 'home',
-    ismenu: true,
+    menu: true,
     order: 0,
     loadComponent: () =>
       import('./pages/home/home.component').then(m => m.HomeComponent),

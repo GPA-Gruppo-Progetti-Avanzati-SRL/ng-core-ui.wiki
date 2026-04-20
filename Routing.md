@@ -14,7 +14,7 @@ export const APP_ROUTES: CoreRoute[] = [
     path:        '',
     description: 'Home',
     icon:        'home',
-    ismenu:      true,
+    menu:      true,
     order:       0,
     loadComponent: () =>
       import('./pages/home/home.component').then(m => m.HomeComponent),
@@ -24,7 +24,7 @@ export const APP_ROUTES: CoreRoute[] = [
     path:        'users',
     description: 'Utenti',
     icon:        'people',
-    ismenu:      true,
+    menu:      true,
     order:       10,
     loadComponent: () =>
       import('./pages/users/users.component').then(m => m.UsersComponent),
@@ -33,7 +33,7 @@ export const APP_ROUTES: CoreRoute[] = [
     id:          'cap:my-app:ui:user-detail',
     path:        'users/:id',
     description: 'Dettaglio utente',
-    ismenu:      false,       // non appare nel menu laterale
+    menu:      false,       // non appare nel menu laterale
     order:       11,
     loadComponent: () =>
       import('./pages/user-detail/user-detail.component').then(m => m.UserDetailComponent),
@@ -54,7 +54,7 @@ provideRouter(toRoutes(APP_ROUTES)),
 | `path` | `string` | ✓ | Path Angular (supporta parametri `:id`) |
 | `description` | `string` | ✓ | Etichetta nel menu e nei breadcrumb |
 | `icon` | `string` | — | Nome icona Material (default: `chevron_right`) |
-| `ismenu` | `boolean` | — | Se `true`, la rotta appare nel menu laterale |
+| `menu` | `boolean` | — | Se `true`, la rotta appare nel menu laterale |
 | `order` | `number` | ✓ | Ordine di visualizzazione nel menu |
 | `loadComponent` | `() => Promise<Type>` | ✓ | Lazy import del componente pagina |
 
@@ -109,7 +109,7 @@ npm run generate-page -- --name=user-list --description="Elenco utenti" --icon=p
 | `--name` | ✓ | Nome in kebab-case (es. `user-list`). Guida file, selettore e classe |
 | `--description` | ✓ | Etichetta nel menu |
 | `--icon` | — | Icona Material (default: `chevron_right`) |
-| `--ismenu` | — | Mostra nel menu laterale (default: `true`) |
+| `--menu` | — | Mostra nel menu laterale (default: `true`) |
 | `--order` | ✓ | Ordine nel menu |
 
 ---

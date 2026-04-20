@@ -1,6 +1,6 @@
 # DataTable (`core-datatable`)
 
-Tabella generica con paginazione server-side, integrata con la convenzione API GPA. Supporta colonne semplici, calcolate, con componenti custom, bottoni azione per riga e colorazione condizionale delle righe.
+Tabella generica con paginazione e ordinamento server-side, integrata con la convenzione API GPA. Supporta colonne semplici, calcolate, con componenti custom, bottoni azione per riga e colorazione condizionale delle righe.
 
 **Convenzione API GPA:**
 - Request: `GET /endpoint?page=N&pageSize=M` (pagina 1-based)
@@ -54,6 +54,70 @@ export class UsersComponent {
 | `rowBackground` | `(row) => string \| null` | — | Colore di sfondo CSS della riga |
 | `pageSizeOptions` | `number[]` | `[10, 25, 50]` | Opzioni per il selettore pageSize |
 | `initialPageSize` | `number` | `10` | Dimensione pagina iniziale |
+
+---
+
+## Ordinamento server-side
+
+Aggiungere `sortable: true` alle colonne che supportano l'ordinamento. La tabella mostrerà icone sugli header cliccabili (`unfold_more`, `arrow_upward`, `arrow_downward`) e passerà il sort corrente come terzo argomento al loader.
+
+```typescript
+readonly columns: DatatableColumn[] = [
+  { key: 'cognome', label: 'Cognome', sortable: true },
+  { key: 'nome',    label: 'Nome',    sortable: true },
+  { key: 'email',   label: 'Email' },
+  { key: '_',       label: 'Età', format: (row) => `${calcAge(row.dataNascita)} anni` },
+];
+```
+
+> **Regola:** impostare `sortable: true` solo sulle colonne con `key` diretto — le colonne `format` e `component` non hanno un field server-side univoco.
+
+### `DatatableSort`
+
+```typescript
+type DatatableSort = { field: string; dir: 'asc' | 'desc' } | null;
+```
+
+Il loader riceve `sort` come terzo parametro:
+
+```typescript
+export type DatatableLoader<T> = (
+  page: number,
+  pageSize: number,
+  sort?: DatatableSort,
+) => Observable<DatatableResult<T>>;
+```
+
+### `createPagedLoader` con sort
+
+`createPagedLoader` passa automaticamente il sort al server come query param `sort=field:dir`:
+
+```
+GET /api/v1/users?page=1&pageSize=10&sort=cognome:asc
+```
+
+### Loader personalizzato con sort
+
+Per API con convenzioni di sort diverse:
+
+```typescript
+readonly loader: DatatableLoader<Person> = (page, pageSize, sort) => {
+  const params: Record<string, string | number> = {
+    pagenumber: page,
+    pagesize:   pageSize,
+  };
+  if (sort) {
+    params['sortField'] = sort.field;
+    params['sortDir']   = sort.dir;
+  }
+  return this.http.get<Person[]>('/api/v1/persons', { params, observe: 'response' }).pipe(
+    map(resp => ({
+      items: resp.body ?? [],
+      total: parseInt(resp.headers.get('totalCount') ?? '0', 10),
+    })),
+  );
+};
+```
 
 ---
 
@@ -279,9 +343,7 @@ readonly loader     = createPagedLoader<User>(
 Per API con convenzioni diverse implementare `DatatableLoader<T>` direttamente:
 
 ```typescript
-export type DatatableLoader<T> = (page: number, pageSize: number) => Observable<DatatableResult<T>>;
-
-readonly loader: DatatableLoader<User> = (page, pageSize) =>
+readonly loader: DatatableLoader<User> = (page, pageSize, sort) =>
   this.http.get<UserPage>(`/api/users`, { params: { p: page - 1, size: pageSize } }).pipe(
     map(resp => ({ items: resp.content, total: resp.totalElements }))
   );
@@ -340,9 +402,9 @@ export class UsersComponent {
   @ViewChild('table') table!: DatatableComponent;
 
   readonly columns: DatatableColumn[] = [
-    { key: 'cognome',  label: 'Cognome' },
-    { key: 'nome',     label: 'Nome' },
-    { key: 'email',    label: 'Email' },
+    { key: 'cognome',  label: 'Cognome', sortable: true },
+    { key: 'nome',     label: 'Nome',    sortable: true },
+    { key: 'email',    label: 'Email',   sortable: true },
     { key: 'stato',    label: 'Stato', component: StatoBadgeComponent },
     { key: 'premium',  label: 'Premium', component: IconaBoolComponent },
     { key: '_',        label: 'Registrato il',
