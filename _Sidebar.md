@@ -23,8 +23,6 @@
 - [Loading Overlay](Component-Loading)
 - [DataTable](Component-Datatable)
 - [FormShell](Component-FormShell)
-- [SearchBar](Component-SearchBar)
-- [FilterPanel](Component-FilterPanel)
 
 ### Servizi e sistema
 - [SystemService](Service-System)

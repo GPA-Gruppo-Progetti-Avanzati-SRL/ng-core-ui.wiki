@@ -1,6 +1,6 @@
 # FormShell (`core-form-shell`)
 
-Sistema dichiarativo per form basato su **Angular Signal Forms** (`@angular/forms/signals`). Si dichiara il modello, i validatori e la UI in un unico posto con `withFields()` — la shell gestisce la griglia responsive, i valori, la validazione e il submit.
+Sistema dichiarativo per form basato su **Angular Signal Forms** (`@angular/forms/signals`). Si dichiara il modello, i validatori e il layout UI in un unico `FormModel` — la shell gestisce la griglia responsive, la validazione e il submit.
 
 ---
 
@@ -9,9 +9,10 @@ Sistema dichiarativo per form basato su **Angular Signal Forms** (`@angular/form
 ```typescript
 import {
   FormShellComponent,
-  withFields,
+  FormModel,
   TextInputFieldComponent,
   ComboboxFieldComponent,
+  DatepickerFieldComponent,
 } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
 import { required } from '@angular/forms/signals';
 
@@ -21,11 +22,12 @@ import { required } from '@angular/forms/signals';
   ...
 })
 export class PersonaEditComponent {
-  protected readonly { sf, fields } = withFields(
-    { nome: '', cognome: '', categoria: null },
+
+  protected readonly formModel = new FormModel(
+    { nome: '', cognome: '', categoria: null as string | null },
     p => {
-      required(p.nome,     { message: 'Nome obbligatorio' });
-      required(p.cognome,  { message: 'Cognome obbligatorio' });
+      required(p.nome,    { message: 'Nome obbligatorio' });
+      required(p.cognome, { message: 'Cognome obbligatorio' });
     },
     [
       { key: 'nome',      label: 'Nome',      component: TextInputFieldComponent },
@@ -36,16 +38,15 @@ export class PersonaEditComponent {
   );
 
   onSubmit(): void {
-    // sf è il signal form — accedi ai valori tramite sf[key]().value()
-    const nome = this.sf['nome']().value();
-    console.log(nome);
+    const values = this.formModel.model(); // { nome: 'Mario', cognome: 'Rossi', categoria: 'A' }
+    console.log(values.nome);
   }
 }
 ```
 
 ```html
 <core-form-shell
-  [fields]="fields"
+  [model]="formModel"
   [columns]="2"
   (submitted)="onSubmit()"
   (cancelled)="goBack()"
@@ -54,34 +55,42 @@ export class PersonaEditComponent {
 
 ---
 
-## `withFields()` — dichiarazione unica
+## `FormModel` — costruzione
 
-`withFields()` è l'API canonica. Crea il signal form e la definizione dei campi UI in un unico posto, senza nessun bridge manuale.
+`FormModel<T>` è una classe che racchiude la signal form Angular e il layout UI.
 
 ```typescript
-import { withFields } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
-import { form, required, min, max } from '@angular/forms/signals';
+new FormModel<T>(
+  initialValue: T,        // oggetto con i valori iniziali
+  validators,             // funzione schema (required, min, max, ...)
+  layout: FormFieldUIDef[], // definizione campi UI
+)
+```
 
-protected readonly { sf, fields } = withFields(
-  model,      // oggetto con i valori iniziali (passato a form())
-  validators, // funzione di validazione (passata a form())
-  defs,       // array di FormFieldUIDef
+Il terzo argomento `FormFieldUIDef[]` specifica come visualizzare ogni campo della signal form — quale componente usare, il label, lo span nella griglia, eventuali input aggiuntivi.
+
+### Accesso ai valori
+
+```typescript
+// Intero oggetto (sul submit o in qualsiasi momento)
+const values = this.formModel.model();   // T — tutti i valori correnti
+
+// Un campo reattivo in computed()
+readonly preview = computed(() =>
+  `Ciao ${this.formModel.ft.nome().value()}`
 );
 ```
 
-Restituisce `{ sf, fields }`:
-- `sf` — il signal form (`ReturnType<typeof form<T>>`). Usato per leggere i valori nel submit o in computed signals.
-- `fields` — `FormFieldDef[]` da passare a `[fields]` della shell.
+### Edit mode (valori iniziali)
 
-### Alternativa a basso livello
-
-Se crei `sf` separatamente (es. per riutilizzarlo in più posti), usa `signalFormFields()`:
+Passa l'oggetto esistente come `initialValue`:
 
 ```typescript
-protected sf = form(this.model, p => { required(p.nome); });
-protected readonly fields = signalFormFields(this.sf, [
-  { key: 'nome', label: 'Nome', component: TextInputFieldComponent },
-]);
+protected readonly formModel = new FormModel(
+  this.persona,   // { nome: 'Mario', cognome: 'Rossi', ... }
+  p => { required(p.nome); required(p.cognome); },
+  [ ... ],
+);
 ```
 
 ---
@@ -90,7 +99,7 @@ protected readonly fields = signalFormFields(this.sf, [
 
 | Input | Tipo | Default | Descrizione |
 |---|---|---|---|
-| `fields` | `FormFieldDef[]` | — | Definizione campi **(obbligatorio)** |
+| `model` | `FormModel` | — | Il form model **(obbligatorio)** |
 | `columns` | `number` | `2` | Colonne della griglia |
 | `submitLabel` | `string` | `'Salva'` | Testo bottone submit |
 | `cancelLabel` | `string` | `'Annulla'` | Testo bottone annulla |
@@ -98,92 +107,79 @@ protected readonly fields = signalFormFields(this.sf, [
 
 | Output | Tipo | Descrizione |
 |---|---|---|
-| `submitted` | `void` | Emesso al submit se tutti i campi sono validi |
+| `submitted` | `void` | Emesso al submit se il form è valido |
 | `cancelled` | `void` | Emesso al click su Annulla |
 
-> **Nota:** `submitted` emette `void`. I valori del form si leggono direttamente da `sf` (source of truth).
-
----
-
-## `FormFieldUIDef` — proprietà
-
-Queste sono le proprietà che il developer dichiara nell'array passato a `withFields()`:
-
-| Proprietà | Tipo | Descrizione |
-|---|---|---|
-| `key` | `string` | Chiave del campo, deve corrispondere a una proprietà del modello |
-| `label` | `string` | Etichetta visibile |
-| `component` | `Type<CoreFieldComponent>` | Componente da renderizzare |
-| `span` | `number?` | Colonne occupate nella griglia (default: `1`, max: `columns`) |
-| `inputs` | `Record<string, any>?` | Input aggiuntivi passati al componente (es. `options`) |
-| `hidden` | `(values) => boolean` | Nasconde il campo in base ai valori correnti |
-| `disabled` | `(values) => boolean` | Disabilita il campo in base ai valori correnti |
-
-Validazione e valore iniziale si dichiarano nel signal form (`form(model, validators)`), non nel `FormFieldUIDef`.
+> I valori si leggono da `formModel.model()` — `submitted` emette `void`.
 
 ---
 
 ## Validazione
 
-La validazione è gestita dal signal form Angular (`@angular/forms/signals`). I validatori si definiscono nella funzione passata a `withFields()`:
+I validatori si dichiarano nello schema (secondo argomento di `FormModel`):
 
 ```typescript
-import { required, min, max, minLength } from '@angular/forms/signals';
+import { required, min, max, minLength, email } from '@angular/forms/signals';
 
-protected readonly { sf, fields } = withFields(
-  { nome: '', eta: 0, codice: '' },
+new FormModel(
+  { nome: '', eta: 0, email: '', codice: '' },
   p => {
-    required(p.nome,    { message: 'Nome obbligatorio' });
-    min(p.eta, 18,      { message: 'Età minima 18 anni' });
-    max(p.eta, 120,     { message: 'Età massima 120 anni' });
+    required(p.nome,       { message: 'Nome obbligatorio' });
+    min(p.eta, 18,         { message: 'Età minima 18 anni' });
+    max(p.eta, 120,        { message: 'Età massima 120 anni' });
+    email(p.email,         { message: 'Email non valida' });
     minLength(p.codice, 3, { message: 'Almeno 3 caratteri' });
   },
   [ ... ],
-);
+)
 ```
 
 Gli errori vengono mostrati nei campi solo dopo il primo tentativo di submit (comportamento `touched`).
 
 ---
 
-## Edit mode (valori iniziali)
+## `FormFieldUIDef` — proprietà
 
-Il modello passato a `withFields()` definisce i valori iniziali. Per aprire il form in modifica, passa l'oggetto esistente:
+| Proprietà | Tipo | Descrizione |
+|---|---|---|
+| `key` | `string` | Chiave del campo — deve corrispondere a una proprietà del modello |
+| `label` | `string` | Etichetta visibile |
+| `component` | `Type<CoreFieldComponent>` | Componente da renderizzare |
+| `span` | `number?` | Colonne occupate nella griglia (default: `1`, max: `columns`) |
+| `inputs` | `Record<string, any>?` | Input aggiuntivi passati al componente (es. `options`) |
 
-```typescript
-protected readonly { sf, fields } = withFields(
-  this.persona,  // { nome: 'Mario', cognome: 'Rossi', ... }
-  p => { required(p.nome); required(p.cognome); },
-  [ ... ],
-);
-```
+> **`FormFieldUIDef` è solo layout UI.** Validazione, visibilità e disabilitazione si dichiarano nello schema del `FormModel`.
 
 ---
 
-## `hidden` e `disabled` — reattività cross-field
+## Hidden e Disabled — via schema
+
+Visibilità e disabilitazione si dichiarano nello schema del `FormModel` con `hidden()` e `disabled()` di `@angular/forms/signals`. La shell legge `FieldState.hidden()` e `FieldState.disabled()` direttamente — nessuna callback nel layout.
 
 ```typescript
-protected readonly { sf, fields } = withFields(
-  { tipo: null, piva: '', cf: '', note: '' },
-  p => { required(p.tipo, { message: 'Tipo obbligatorio' }); },
+import { required, hidden, disabled } from '@angular/forms/signals';
+
+new FormModel(
+  { tipo: null as string | null, piva: '', cf: '', note: '' },
+  p => {
+    required(p.tipo, { message: 'Tipo obbligatorio' });
+    hidden(p.piva,  () => p.tipo().value() !== 'azienda');
+    hidden(p.cf,    () => p.tipo().value() !== 'persona');
+    disabled(p.note, () => !p.tipo().value());
+  },
   [
     { key: 'tipo',  label: 'Tipo',  component: ComboboxFieldComponent,
       inputs: { options: [{ value: 'azienda', label: 'Azienda' }, { value: 'persona', label: 'Persona' }] } },
-    { key: 'piva',  label: 'P.IVA', component: TextInputFieldComponent,
-      hidden: v => v['tipo'] !== 'azienda' },
-    { key: 'cf',    label: 'C.F.',  component: TextInputFieldComponent,
-      hidden: v => v['tipo'] !== 'persona' },
-    { key: 'note',  label: 'Note',  component: TextareaFieldComponent, span: 2,
-      disabled: v => !v['tipo'] },
+    { key: 'piva',  label: 'P.IVA', component: TextInputFieldComponent },
+    { key: 'cf',    label: 'C.F.',  component: TextInputFieldComponent },
+    { key: 'note',  label: 'Note',  component: TextareaFieldComponent, span: 2 },
   ],
-);
+)
 ```
 
 ---
 
 ## Grid responsive
-
-La griglia usa CSS Grid con `grid-template-columns: repeat(columns, 1fr)`. Ogni campo occupa `span` colonne (default `1`). Se `span > columns`, viene cappato automaticamente.
 
 | `columns` | Uso tipico |
 |---|---|
@@ -191,6 +187,8 @@ La griglia usa CSS Grid con `grid-template-columns: repeat(columns, 1fr)`. Ogni 
 | `2` | Default, form standard |
 | `3` | Form articolati, schermi larghi |
 | `4` | Dashboard, form molto ricchi |
+
+Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappato automaticamente.
 
 ---
 
@@ -249,7 +247,7 @@ La griglia usa CSS Grid con `grid-template-columns: repeat(columns, 1fr)`. Ogni 
 { key: 'nascita', label: 'Data di nascita', component: DatepickerFieldComponent }
 ```
 
-Nessun input extra. Il valore nel signal è un oggetto `Date`.
+Nessun input extra. Il valore nel modello è un oggetto `Date`.
 
 ---
 
@@ -263,31 +261,26 @@ import { LookupFieldComponent, LookupResult } from '@gpa-gruppo-progetti-avanzat
 { key: 'persona', label: 'Persona', component: LookupFieldComponent,
   inputs: {
     dialogConfig: {
-      component: PersonaPickerDialog,   // dialog implementata nell'app
+      component: PersonaPickerDialog,
       width:     '800px',
-      data:      { tipo: 'fisica' },    // accessibile nel dialog via inject(MAT_DIALOG_DATA)
+      data:      { tipo: 'fisica' },
     }
   },
 }
 ```
 
-La validazione va dichiarata nel signal form:
+La validazione si dichiara nello schema:
 
 ```typescript
-protected readonly { sf, fields } = withFields(
-  { persona: null },
-  p => { required(p.persona, { message: 'Selezionare una persona' }); },
-  [ ... ],
-);
+required(p.persona, { message: 'Selezionare una persona' });
 ```
 
-Il valore nel signal è `LookupResult | null`:
+Il valore è `LookupResult | null`:
 
 ```typescript
 onSubmit(): void {
-  const persona = this.sf['persona']().value() as LookupResult;
-  console.log(persona.id);    // es. '123'
-  console.log(persona.label); // es. 'Mario Rossi'
+  const persona = this.formModel.model().persona as LookupResult;
+  console.log(persona.id, persona.label);
 }
 ```
 
@@ -297,7 +290,7 @@ onSubmit(): void {
 @Component({ ... })
 export class PersonaPickerDialog {
   private ref = inject(MatDialogRef<PersonaPickerDialog>);
-  readonly data = inject(MAT_DIALOG_DATA); // { tipo: 'fisica' }
+  readonly data = inject(MAT_DIALOG_DATA);
 
   select(p: Persona): void {
     this.ref.close({ id: p.id, label: `${p.nome} ${p.cognome}` });
@@ -320,35 +313,31 @@ export class PersonaPickerDialog {
 
 ## Campo custom
 
-Qualsiasi componente che rispetta il contratto `CoreFieldComponent` può essere usato:
+Qualsiasi componente che implementa il contratto `CoreFieldComponent` può essere usato:
 
 ```typescript
 @Component({
   standalone: true,
   template: `
-    <label class="block text-sm text-text-muted mb-1">{{ field().label }}</label>
+    <label>{{ label() }}</label>
     <input
       type="range" min="0" max="100"
-      [value]="valueSignal()()"
-      [disabled]="disabled()"
-      (input)="valueSignal().set(+$any($event.target).value)"
-      class="w-full"
+      [formField]="formField()"
     />
-    <span class="text-sm">{{ valueSignal()() ?? 0 }}%</span>
-    @if (error()) { <p class="text-red-500 text-xs mt-1">{{ error() }}</p> }
+    @if (formField()().touched() && formField()().errors().length) {
+      <p class="text-red-500 text-xs">{{ formField()().errors()[0]?.message }}</p>
+    }
   `
 })
 export class SliderFieldComponent {
-  readonly valueSignal = input.required<WritableSignal<unknown>>();
-  readonly field       = input.required<FormFieldDef>();
-  readonly disabled    = input<boolean>(false);
-  readonly error       = input<string | null>(null);
+  readonly formField = input.required<any>();
+  readonly label     = input<string>('');
 }
 ```
 
-```typescript
-{ key: 'percentuale', label: 'Percentuale', component: SliderFieldComponent, span: 2 }
-```
+Il pattern `formField()()`:
+- `formField()` — chiama l'InputSignal → restituisce il `FieldTree`
+- `formField()()` — chiama il `FieldTree` → restituisce `FieldState` con `.value`, `.errors()`, `.touched()`, `.invalid()`
 
 ---
 
