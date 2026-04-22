@@ -146,4 +146,4 @@ ng build --configuration production \
 ng add @gpa-gruppo-progetti-avanzati-srl/ng-core-ui --frontdoor
 ```
 
-Configura automaticamente `deployUrl`, `tokenUrl` (`/api/core/acl`) e `environmentUrl` (`/api/core/environment`).
+Configura automaticamente `deployUrl`, `tokenUrl` (`/api/corectx/acl`) e `environmentUrl` (`/api/corectx/environment`).
