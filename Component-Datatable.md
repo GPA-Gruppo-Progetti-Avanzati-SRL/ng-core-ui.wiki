@@ -168,8 +168,8 @@ readonly actions: DatatableAction<User>[] = [
   },
   {
     icon: 'delete', tooltip: 'Elimina',
-    onClick: (row) => this.elimina(row),
-    hidden:  (row) => !row.canDelete,
+    onClick:  (row) => this.elimina(row),
+    visible:  (row) => row.canDelete,
   },
 ];
 ```
@@ -179,8 +179,10 @@ readonly actions: DatatableAction<User>[] = [
 | `icon` | `string` | Nome icona Material |
 | `tooltip` | `string?` | Testo tooltip al hover |
 | `onClick` | `(row) => void` | Handler al click |
-| `hidden` | `(row) => boolean?` | Nasconde il bottone per quella riga |
+| `visible` | `(row) => boolean?` | Mostra il bottone per quella riga (default `true`). Se il row param viene ignorato funziona come toggle globale signal-based |
 | `disabled` | `(row) => boolean?` | Disabilita il bottone per quella riga |
+
+> **Colonna Actions automatica:** se tutte le azioni hanno `visible` che ritorna `false` (es. `visible: () => isAdmin()` con `isAdmin()` falso), la colonna Actions scompare automaticamente dalla tabella.
 
 ---
 

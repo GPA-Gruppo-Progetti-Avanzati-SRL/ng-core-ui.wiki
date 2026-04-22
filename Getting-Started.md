@@ -147,3 +147,27 @@ ng add @gpa-gruppo-progetti-avanzati-srl/ng-core-ui --frontdoor
 ```
 
 Configura automaticamente `deployUrl`, `tokenUrl` (`/api/corectx/acl`) e `environmentUrl` (`/api/corectx/environment`).
+
+---
+
+## Aggiornamento della libreria
+
+Quando viene rilasciata una nuova versione di `ng-core-ui`, usare il comando standard Angular:
+
+```bash
+ng update @gpa-gruppo-progetti-avanzati-srl/ng-core-ui
+```
+
+Lo schematic `ng-update` esegue automaticamente:
+
+| Azione | Dettaglio |
+|--------|-----------|
+| Aggiorna `@angular/*` | Tutti i pacchetti Angular presenti in `dependencies` e `devDependencies` vengono portati alla versione target della libreria |
+| Aggiorna `@angular/material` | Allineato alla stessa major Angular |
+| Aggiorna `tailwindcss` / `@tailwindcss/postcss` | Versione esatta richiesta dalla lib |
+| Aggiorna `typescript` | Range `~x.y.0` richiesto |
+| Lancia `npm install` | Installazione automatica delle nuove versioni |
+
+Le versioni target sono definite nel campo `ng-add.targetVersions` del `package.json` della libreria e aggiornate ad ogni release.
+
+> Se si aggiorna manualmente tramite `npm install`, le dipendenze Angular nell'app potrebbero rimanere disallineate. Preferire sempre `ng update` per garantire la coerenza delle versioni.

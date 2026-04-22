@@ -59,7 +59,7 @@ Queste classi cambiano valore automaticamente al variare del tema, senza modific
 
 ## Nota WebKit/Safari
 
-I mapping `--color-*: var(--mat-sys-*)` sono dichiarati **dentro i selettori `.gpa`/`.poste`/`.bnl`** e non su `:root`. Questo è necessario perché WebKit risolve i `var()` nelle custom properties in modo eagerly durante l'ereditarietà: se le variabili fossero su `:root`, i `--mat-sys-*` non sarebbero ancora in scope al momento della risoluzione.
+I mapping `--color-*: var(--mat-sys-*)` sono dichiarati **dentro i selettori `.gpa`/`.cobalt`/`.forest`** e non su `:root`. Questo è necessario perché WebKit risolve i `var()` nelle custom properties in modo eagerly durante l'ereditarietà: se le variabili fossero su `:root`, i `--mat-sys-*` non sarebbero ancora in scope al momento della risoluzione.
 
 ---
 

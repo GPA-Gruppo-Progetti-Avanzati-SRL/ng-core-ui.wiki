@@ -3,7 +3,7 @@
 Libreria UI condivisa per le applicazioni GPA (Gruppo Progetti Avanzati). Fornisce layout, componenti, gestione token/ambiente, routing pre-configurato, temi Angular Material 3 e utilità Tailwind CSS v4.
 
 - **Pacchetto:** `@gpa-gruppo-progetti-avanzati-srl/ng-core-ui`
-- **Versione:** 0.0.29
+- **Versione:** 0.0.37
 - **Angular:** 21.x · **Material:** 21.x · **Tailwind:** 4.x
 
 ---
@@ -13,9 +13,9 @@ Libreria UI condivisa per le applicazioni GPA (Gruppo Progetti Avanzati). Fornis
 | Area | Cosa fornisce |
 |------|--------------|
 | **Layout** | `MainLayoutComponent` (sidenav + toolbar + app-switcher) e `SimpleLayoutComponent` |
-| **Componenti** | Card, Topbar, PageHeader, Toast, Confirm, Alert, LoadingOverlay, DataTable |
+| **Componenti** | Card, Topbar, PageHeader, Toast, Confirm, Alert, LoadingOverlay, DataTable, FormShell |
 | **Sistema** | Bootstrap automatico (token + ambiente), guard permessi, interceptor HTTP |
-| **Temi** | GPA, Poste, BNL — basati su Angular Material 3 + Tailwind CSS v4 |
+| **Temi** | GPA, Cobalt, Forest — basati su Angular Material 3 + Tailwind CSS v4 |
 | **Schematics** | `ng add`, `generate-page`, `generate-routes` per setup e scaffolding rapido |
 
 ---
@@ -40,6 +40,7 @@ Libreria UI condivisa per le applicazioni GPA (Gruppo Progetti Avanzati). Fornis
 - → [Alert](Component-Alert) — dialog informativo modale (`Promise<void>`)
 - → [Loading Overlay](Component-Loading) — spinner che copre il container padre
 - → [DataTable](Component-Datatable) — tabella con paginazione server-side, colonne custom, azioni
+- → [FormShell](Component-FormShell) — form dichiarativi con Angular Signal Forms
 
 ### Servizi e sistema
 - → [SystemService](Service-System) — segnali globali, bootstrap, permessi

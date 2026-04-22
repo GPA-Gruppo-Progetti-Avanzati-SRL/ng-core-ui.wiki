@@ -26,7 +26,7 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
 |-------|------|:---:|-------------|
 | `appId` | `string` | ✓ | Identificativo applicazione. Usato come header `AppId` nella chiamata token e come chiave di cifratura se `encryptToken: true` |
 | `appDescription` | `string` | ✓ | Nome applicazione mostrato nella toolbar |
-| `theme` | `string` | ✓ | Tema grafico: `gpa`, `poste`, `bnl` |
+| `theme` | `string` | ✓ | Tema grafico: `gpa`, `cobalt`, `forest` |
 | `logoutPath` | `string` | ✓ | URL di logout (link nel layout) |
 | `logoUrl` | `string` | — | URL del logo mostrato nell'app-switcher (HTTPS, CDN, path relativo). Se assente, il logo non viene visualizzato |
 | `encryptToken` | `boolean` | — | Se `true`, la risposta del token endpoint è cifrata con AES-GCM usando `appId` come chiave |

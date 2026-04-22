@@ -135,7 +135,8 @@ export interface FormShellAction {
   variant?:  'icon' | 'text' | 'filled'; // stile (default: 'icon' se no label, 'text' se label)
   position?: 'inline' | 'footer';        // posizione (default: 'inline')
   onClick:   () => void;
-  disabled?: () => boolean;    // funzione reattiva per disabilitare
+  visible?:  () => boolean;    // funzione reattiva per nascondere/mostrare (default: true)
+  disabled?: () => boolean;    // funzione reattiva per disabilitare (default: false)
 }
 ```
 
@@ -174,6 +175,12 @@ protected readonly actions: FormShellAction[] = [
   {
     label: 'Elimina', icon: 'delete', variant: 'text', position: 'footer',
     onClick: () => this.delete(),
+  },
+  // Azione visibile solo in edit mode (signal-based)
+  {
+    icon: 'delete', tooltip: 'Elimina',
+    visible:  () => this.isEditMode(),
+    onClick:  () => this.delete(),
   },
 ];
 ```
