@@ -1,6 +1,6 @@
 # FormShell (`core-form-shell`)
 
-Sistema dichiarativo per form basato su **Angular Signal Forms** (`@angular/forms/signals`). Si dichiara il modello, i validatori e il layout UI in un unico `FormModel` — la shell gestisce la griglia responsive, la validazione e il submit.
+Sistema dichiarativo per form basato su **Angular Signal Forms** (`@angular/forms/signals`). Si dichiara il modello, i validatori e il layout UI in un unico `FormModel` — la shell gestisce la griglia responsive, la validazione e le azioni.
 
 ---
 
@@ -12,7 +12,6 @@ import {
   FormModel,
   TextInputFieldComponent,
   ComboboxFieldComponent,
-  DatepickerFieldComponent,
 } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
 import { required } from '@angular/forms/signals';
 
@@ -37,10 +36,23 @@ export class PersonaEditComponent {
     ],
   );
 
-  onSubmit(): void {
+  protected readonly actions: FormShellAction[] = [
+    {
+      label: 'Salva', icon: 'save', variant: 'filled',
+      onClick: () => this.formModel.submit(() => this.save()),
+    },
+    {
+      label: 'Annulla', variant: 'text',
+      onClick: () => this.goBack(),
+    },
+  ];
+
+  private save(): void {
     const values = this.formModel.model(); // { nome: 'Mario', cognome: 'Rossi', categoria: 'A' }
-    console.log(values.nome);
+    console.log(values);
   }
+
+  private goBack(): void { /* navigate away */ }
 }
 ```
 
@@ -48,8 +60,7 @@ export class PersonaEditComponent {
 <core-form-shell
   [model]="formModel"
   [columns]="2"
-  (submitted)="onSubmit()"
-  (cancelled)="goBack()"
+  [actions]="actions"
 />
 ```
 
@@ -61,18 +72,18 @@ export class PersonaEditComponent {
 
 ```typescript
 new FormModel<T>(
-  initialValue: T,        // oggetto con i valori iniziali
-  validators,             // funzione schema (required, min, max, ...)
+  initialValue: T,          // oggetto con i valori iniziali
+  validators,               // funzione schema (required, min, max, ...)
   layout: FormFieldUIDef[], // definizione campi UI
 )
 ```
 
-Il terzo argomento `FormFieldUIDef[]` specifica come visualizzare ogni campo della signal form — quale componente usare, il label, lo span nella griglia, eventuali input aggiuntivi.
+Il terzo argomento `FormFieldUIDef[]` specifica come visualizzare ogni campo — quale componente usare, il label, lo span nella griglia, eventuali input aggiuntivi.
 
 ### Accesso ai valori
 
 ```typescript
-// Intero oggetto (sul submit o in qualsiasi momento)
+// Intero oggetto (al submit o in qualsiasi momento)
 const values = this.formModel.model();   // T — tutti i valori correnti
 
 // Un campo reattivo in computed()
@@ -81,9 +92,16 @@ readonly preview = computed(() =>
 );
 ```
 
-### Edit mode (valori iniziali)
+### Metodi di utility
 
-Passa l'oggetto esistente come `initialValue`:
+| Metodo | Descrizione |
+|---|---|
+| `submit(action: () => void)` | Marca tutti i campi come touched, verifica `invalid()`, esegue `action()` solo se valido |
+| `markAllAsTouched()` | Marca tutti i campi come touched (forza la visualizzazione degli errori) |
+| `reset(value?: T)` | Resetta lo stato touched/dirty di tutti i campi; opzionalmente aggiorna il valore |
+| `invalid` | `Signal<boolean>` — `true` se almeno un campo è invalido |
+
+### Edit mode (valori iniziali)
 
 ```typescript
 protected readonly formModel = new FormModel(
@@ -95,22 +113,70 @@ protected readonly formModel = new FormModel(
 
 ---
 
-## Input / Output della shell
+## Input della shell
 
 | Input | Tipo | Default | Descrizione |
 |---|---|---|---|
 | `model` | `FormModel` | — | Il form model **(obbligatorio)** |
 | `columns` | `number` | `2` | Colonne della griglia |
-| `submitLabel` | `string` | `'Salva'` | Testo bottone submit |
-| `cancelLabel` | `string` | `'Annulla'` | Testo bottone annulla |
-| `showCancel` | `boolean` | `true` | Mostra il bottone annulla |
+| `actions` | `FormShellAction[]` | `[]` | Bottoni azione della form |
 
-| Output | Tipo | Descrizione |
+> La shell non emette output. Tutte le azioni si gestiscono tramite `actions`.
+
+---
+
+## `FormShellAction` — bottoni azione
+
+```typescript
+export interface FormShellAction {
+  icon?:     string;           // nome icona Material
+  label?:    string;           // testo bottone
+  tooltip?:  string;           // tooltip al hover
+  variant?:  'icon' | 'text' | 'filled'; // stile (default: 'icon' se no label, 'text' se label)
+  position?: 'inline' | 'footer';        // posizione (default: 'inline')
+  onClick:   () => void;
+  disabled?: () => boolean;    // funzione reattiva per disabilitare
+}
+```
+
+### `variant`
+
+| Valore | Rendering | Quando usarlo |
 |---|---|---|
-| `submitted` | `void` | Emesso al submit se il form è valido |
-| `cancelled` | `void` | Emesso al click su Annulla |
+| `'icon'` | `mat-icon-button` (solo icona, sfondo vuoto) | Azioni secondarie compatte |
+| `'text'` | `mat-button` (testo, sfondo vuoto) | Azioni secondarie con label |
+| `'filled'` | `mat-flat-button` (sfondo pieno) | Azione principale (submit) |
 
-> I valori si leggono da `formModel.model()` — `submitted` emette `void`.
+> Se `variant` è omesso: `'icon'` se manca `label`, `'text'` se `label` è presente.
+
+### `position`
+
+| Valore | Rendering |
+|---|---|
+| `'inline'` | Stessa riga in fondo alla griglia (default) |
+| `'footer'` | Riga dedicata sotto la riga inline |
+
+### Esempio con azioni miste
+
+```typescript
+protected readonly actions: FormShellAction[] = [
+  // Azione inline icon-only
+  { icon: 'attachment', tooltip: 'Allega file', onClick: () => this.openAttach() },
+  // Azione inline text
+  { label: 'Annulla', variant: 'text', onClick: () => this.goBack() },
+  // Azione inline filled (submit)
+  {
+    label: 'Salva', icon: 'save', variant: 'filled',
+    disabled: () => someSignal(),
+    onClick: () => this.formModel.submit(() => this.save()),
+  },
+  // Azione su riga dedicata
+  {
+    label: 'Elimina', icon: 'delete', variant: 'text', position: 'footer',
+    onClick: () => this.delete(),
+  },
+];
+```
 
 ---
 
@@ -134,7 +200,7 @@ new FormModel(
 )
 ```
 
-Gli errori vengono mostrati nei campi solo dopo il primo tentativo di submit (comportamento `touched`).
+Gli errori vengono mostrati nei campi solo dopo che sono stati toccati. `formModel.submit(action)` chiama `markAllAsTouched()` automaticamente prima di validare.
 
 ---
 
@@ -278,10 +344,10 @@ required(p.persona, { message: 'Selezionare una persona' });
 Il valore è `LookupResult | null`:
 
 ```typescript
-onSubmit(): void {
+onClick: () => this.formModel.submit(() => {
   const persona = this.formModel.model().persona as LookupResult;
   console.log(persona.id, persona.label);
-}
+})
 ```
 
 **Contratto del dialog:**
