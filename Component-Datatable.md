@@ -1,13 +1,18 @@
 # DataTable (`core-datatable`)
 
-Tabella generica con paginazione e ordinamento server-side, integrata con la convenzione API GPA. Supporta colonne semplici, calcolate, con componenti custom, bottoni azione per riga e colorazione condizionale delle righe.
+Tabella generica con paginazione e ordinamento, integrata con la convenzione API GPA. Supporta due modalità di caricamento:
 
-**Convenzione API GPA:**
+| Modalità | Factory | Quando usarla |
+|---|---|---|
+| **Server-side** | `createPagedLoader` | Dataset grandi, filtri/sort delegati al backend |
+| **In-memory** | `createInMemoryLoader` | Dataset piccoli/medi, filtro e sort lato client |
+
+La tabella mantiene sempre la stessa altezza indipendentemente dal numero di righe restituite (le righe mancanti vengono riempite con placeholder).
+
+**Convenzione API GPA (server-side):**
 - Request: `GET /endpoint?page=N&pageSize=M` (pagina 1-based)
 - Response body: `{ body: T[] }`
 - Response header: `total-elements: <count>`
-
-La tabella mantiene sempre la stessa altezza indipendentemente dal numero di righe restituite (le righe mancanti vengono riempite con placeholder).
 
 ---
 
@@ -57,66 +62,28 @@ export class UsersComponent {
 
 ---
 
-## Ordinamento server-side
+## Ordinamento
 
-Aggiungere `sortable: true` alle colonne che supportano l'ordinamento. La tabella mostrerà icone sugli header cliccabili (`unfold_more`, `arrow_upward`, `arrow_downward`) e passerà il sort corrente come terzo argomento al loader.
+### Server-side (`createPagedLoader`)
+
+Aggiungere `sortable: true` alle colonne. La tabella passa il sort come query param `sort=field:dir`:
 
 ```typescript
 readonly columns: DatatableColumn[] = [
   { key: 'cognome', label: 'Cognome', sortable: true },
   { key: 'nome',    label: 'Nome',    sortable: true },
   { key: 'email',   label: 'Email' },
-  { key: '_',       label: 'Età', format: (row) => `${calcAge(row.dataNascita)} anni` },
 ];
 ```
 
-> **Regola:** impostare `sortable: true` solo sulle colonne con `key` diretto — le colonne `format` e `component` non hanno un field server-side univoco.
+### Client-side (`createInMemoryLoader`)
+
+Il sort viene applicato automaticamente sul dataset in cache — basta aggiungere `sortable: true` alla colonna. Non richiede configurazione aggiuntiva.
 
 ### `DatatableSort`
 
 ```typescript
 type DatatableSort = { field: string; dir: 'asc' | 'desc' } | null;
-```
-
-Il loader riceve `sort` come terzo parametro:
-
-```typescript
-export type DatatableLoader<T> = (
-  page: number,
-  pageSize: number,
-  sort?: DatatableSort,
-) => Observable<DatatableResult<T>>;
-```
-
-### `createPagedLoader` con sort
-
-`createPagedLoader` passa automaticamente il sort al server come query param `sort=field:dir`:
-
-```
-GET /api/v1/users?page=1&pageSize=10&sort=cognome:asc
-```
-
-### Loader personalizzato con sort
-
-Per API con convenzioni di sort diverse:
-
-```typescript
-readonly loader: DatatableLoader<Person> = (page, pageSize, sort) => {
-  const params: Record<string, string | number> = {
-    pagenumber: page,
-    pagesize:   pageSize,
-  };
-  if (sort) {
-    params['sortField'] = sort.field;
-    params['sortDir']   = sort.dir;
-  }
-  return this.http.get<Person[]>('/api/v1/persons', { params, observe: 'response' }).pipe(
-    map(resp => ({
-      items: resp.body ?? [],
-      total: parseInt(resp.headers.get('totalCount') ?? '0', 10),
-    })),
-  );
-};
 ```
 
 ---
@@ -127,8 +94,6 @@ readonly loader: DatatableLoader<Person> = (page, pageSize, sort) => {
 
 ### 1. Colonna semplice
 
-Legge un campo diretto dell'oggetto riga:
-
 ```typescript
 { key: 'nome',    label: 'Nome' }
 { key: 'cognome', label: 'Cognome', width: '150px' }
@@ -136,31 +101,18 @@ Legge un campo diretto dell'oggetto riga:
 
 ### 2. Colonna con notazione dot
 
-Naviga oggetti annidati di qualsiasi profondità:
-
 ```typescript
 { key: 'indirizzo.citta',    label: 'Città' }
 { key: 'contratto.tipo.cod', label: 'Codice tipo' }
-{ key: 'meta.created.by',    label: 'Creato da' }
 ```
 
 ### 3. Colonna calcolata (`format`)
 
-Valore stringa derivato da più campi, senza componente Angular. Utile per concatenazioni, formattazioni, calcoli semplici:
-
 ```typescript
 {
-  key: '_',   // key ignorata quando è presente format
+  key: '_',
   label: 'Nome completo',
   format: (row: User) => `${row.nome} ${row.cognome}`,
-},
-{
-  key: '_',
-  label: 'Età',
-  format: (row: User) => {
-    const anni = new Date().getFullYear() - new Date(row.dataNascita).getFullYear();
-    return `${anni} anni`;
-  },
 },
 {
   key: 'importo',
@@ -168,111 +120,58 @@ Valore stringa derivato da più campi, senza componente Angular. Utile per conca
   format: (row: Order) =>
     row.importo.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }),
 },
-{
-  key: '_',
-  label: 'Indirizzo',
-  format: (row: User) => `${row.via}, ${row.cap} ${row.citta}`,
-},
 ```
 
 ### 4. Colonna con componente custom (`component`)
-
-Per celle con layout arbitrario: icone, badge colorati, chip, link, immagini. Definire un componente standalone con gli input `value` e `row`:
 
 ```typescript
 // stato-badge.component.ts
 @Component({
   standalone: true,
   template: `
-    <span
-      class="px-2 py-0.5 rounded-full text-xs font-medium"
-      [style.background-color]="bgColor()"
-      [style.color]="fgColor()"
-    >
+    <span class="px-2 py-0.5 rounded-full text-xs font-medium"
+          [style.background-color]="bgColor()" [style.color]="fgColor()">
       {{ label() }}
     </span>
   `
 })
 export class StatoBadgeComponent {
-  value = input<unknown>();   // valore del campo key
-  row   = input<unknown>();   // intera riga
-
+  value = input<unknown>();
+  row   = input<unknown>();
   protected label   = computed(() => STATI[this.value() as string]?.label ?? String(this.value()));
   protected bgColor = computed(() => STATI[this.value() as string]?.bg ?? '#e5e7eb');
   protected fgColor = computed(() => STATI[this.value() as string]?.fg ?? '#374151');
 }
-
-const STATI: Record<string, { label: string; bg: string; fg: string }> = {
-  attivo:    { label: 'Attivo',    bg: '#dcfce7', fg: '#14532d' },
-  sospeso:   { label: 'Sospeso',   bg: '#fef9c3', fg: '#78350f' },
-  eliminato: { label: 'Eliminato', bg: '#fee2e2', fg: '#7f1d1d' },
-};
 ```
 
 ```typescript
-// icona-bool.component.ts
-@Component({
-  standalone: true,
-  imports: [MatIconModule],
-  template: `
-    <mat-icon [style.color]="value() ? '#14532d' : '#7f1d1d'">
-      {{ value() ? 'check_circle' : 'cancel' }}
-    </mat-icon>
-  `
-})
-export class IconaBoolComponent {
-  value = input<unknown>();
-  row   = input<unknown>();
-}
-```
-
-```typescript
-// Nel componente pagina
 readonly columns: DatatableColumn[] = [
-  { key: 'nome',    label: 'Nome' },
-  { key: 'stato',   label: 'Stato',   component: StatoBadgeComponent },
-  { key: 'premium', label: 'Premium', component: IconaBoolComponent },
+  { key: 'nome',  label: 'Nome' },
+  { key: 'stato', label: 'Stato', component: StatoBadgeComponent },
 ];
 ```
-
-```html
-<core-datatable [columns]="columns" [load]="loader" />
-```
-
-Il componente riceve sempre:
-- `value` — il valore del campo `key` sulla riga corrente
-- `row` — l'intera riga (per logiche che dipendono da più campi)
 
 ---
 
 ## Bottoni azione per riga
 
 ```typescript
-import { DatatableAction } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
-
 readonly actions: DatatableAction<User>[] = [
   {
-    icon:    'visibility',
-    tooltip: 'Visualizza',
+    icon: 'visibility', tooltip: 'Visualizza',
     onClick: (row) => this.router.navigate(['/users', row.id]),
   },
   {
-    icon:     'edit',
-    tooltip:  'Modifica',
+    icon: 'edit', tooltip: 'Modifica',
     onClick:  (row) => this.openEdit(row),
     disabled: (row) => !this.canEdit,
   },
   {
-    icon:    'delete',
-    tooltip: 'Elimina',
+    icon: 'delete', tooltip: 'Elimina',
     onClick: (row) => this.elimina(row),
     hidden:  (row) => !row.canDelete,
   },
 ];
-```
-
-```html
-<core-datatable [columns]="columns" [load]="loader" [actions]="actions" />
 ```
 
 | Campo | Tipo | Descrizione |
@@ -287,73 +186,134 @@ readonly actions: DatatableAction<User>[] = [
 
 ## Colore di sfondo per riga
 
-`rowBackground` accetta una funzione che ritorna un valore CSS diretto o `null`:
-
 ```typescript
 readonly rowBackground = (row: Order): string | null => {
-  if (row.scaduto)     return '#fee2e2';           // rosso chiaro
-  if (row.inScadenza)  return '#fef9c3';           // giallo chiaro
-  if (row.priorita === 'alta') return 'rgba(239,68,68,0.08)';
+  if (row.scaduto)    return '#fee2e2';
+  if (row.inScadenza) return '#fef9c3';
   return null;
 };
 ```
 
-```html
-<core-datatable [columns]="columns" [load]="loader" [rowBackground]="rowBackground" />
-```
-
-> Usare valori CSS diretti (hex, rgb, rgba) — non classi Tailwind, che non vengono rilevate a build time quando restituite da funzioni dinamiche.
+> Usare valori CSS diretti (hex, rgba) — non classi Tailwind.
 
 ---
 
-## Loader e filtri dinamici
+## `createPagedLoader` — paginazione server-side
 
-### `createPagedLoader`
-
-Factory che gestisce la convenzione API GPA:
+Factory per la convenzione API GPA. Ogni cambio pagina/sort esegue una nuova chiamata HTTP.
 
 ```typescript
-// Loader base
-readonly loader = createPagedLoader<User>(
-  inject(HttpClient),
-  '/api/v1/users',
-);
+// Base
+readonly loader = createPagedLoader<User>(inject(HttpClient), '/api/v1/users');
 
 // Con parametri fissi
 readonly loader = createPagedLoader<User>(
-  inject(HttpClient),
-  '/api/v1/users',
+  inject(HttpClient), '/api/v1/users',
   () => ({ stato: 'attivo' }),
 );
 
-// Con filtri signal-based (riletti ad ogni cambio pagina)
+// Con filtri signal-based (riletti ad ogni chiamata)
 readonly filtroNome = signal('');
 readonly loader     = createPagedLoader<User>(
-  inject(HttpClient),
-  '/api/v1/users',
-  () => ({
-    nome:  this.filtroNome(),
-    stato: 'attivo',
-  }),
+  inject(HttpClient), '/api/v1/users',
+  () => ({ nome: this.filtroNome() }),
 );
 ```
 
-### Loader personalizzato
+---
 
-Per API con convenzioni diverse implementare `DatatableLoader<T>` direttamente:
+## `createInMemoryLoader` — paginazione in-memory
+
+Scarica **tutti i record in un'unica chiamata** HTTP, poi gestisce paginazione, ordinamento e filtro interamente lato client. Ideale per liste di dimensione limitata (< 5000 righe) dove non serve il sort server-side.
 
 ```typescript
-readonly loader: DatatableLoader<User> = (page, pageSize, sort) =>
-  this.http.get<UserPage>(`/api/users`, { params: { p: page - 1, size: pageSize } }).pipe(
-    map(resp => ({ items: resp.content, total: resp.totalElements }))
-  );
+import {
+  DatatableComponent,
+  createInMemoryLoader,
+} from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+
+// Base — una chiamata HTTP, poi tutto client-side
+readonly loader = createInMemoryLoader<Comune>(inject(HttpClient), '/api/v1/comuni');
+```
+
+```html
+<core-datatable [columns]="columns" [load]="loader" />
+```
+
+### Con filtro testo
+
+```typescript
+readonly filterText = signal('');
+
+readonly loader = createInMemoryLoader<Comune>(inject(HttpClient), '/api/v1/comuni', {
+  filter: () => this.filterText(),
+  // filterFn omesso → ricerca case-insensitive su tutti i campi stringa (default)
+});
+```
+
+```html
+<mat-form-field>
+  <input matInput placeholder="Cerca..." (input)="onFilter($event)" />
+</mat-form-field>
+
+<core-datatable #table [columns]="columns" [load]="loader" />
+```
+
+```typescript
+@ViewChild('table') table!: DatatableComponent;
+
+onFilter(event: Event): void {
+  this.filterText.set((event.target as HTMLInputElement).value);
+  this.table.refresh(true);  // reset alla pagina 1
+}
+```
+
+### Con `filterFn` custom
+
+```typescript
+readonly loader = createInMemoryLoader<Person>(inject(HttpClient), '/api/v1/persons', {
+  filter: () => this.filterText(),
+  filterFn: (row, text) => {
+    const lower = text.toLowerCase();
+    return row.cognome.toLowerCase().includes(lower)
+        || row.nome.toLowerCase().includes(lower)
+        || row.codiceFiscale.toLowerCase().includes(lower);
+  },
+});
+```
+
+### `invalidate()` — forzare il re-fetch
+
+Il dataset viene cachato nel closure. Per ri-scaricare i dati dopo una modifica:
+
+```typescript
+async afterSave() {
+  await this.service.save(data);
+  this.loader.invalidate();       // svuota la cache
+  this.table.refresh(true);       // ri-scarica tutto e torna a pagina 1
+}
+```
+
+### `InMemoryLoaderOptions`
+
+| Opzione | Tipo | Descrizione |
+|---|---|---|
+| `extraParams` | `() => Record<string, string \| number>` | Parametri URL aggiuntivi, valutati solo al momento del fetch |
+| `filter` | `() => string` | Segnale/funzione che restituisce il testo di ricerca |
+| `filterFn` | `(row: T, text: string) => boolean` | Predicato custom. Se omesso: ricerca su tutti i campi stringa |
+
+### Formato risposta supportato
+
+`createInMemoryLoader` accetta entrambi i formati:
+
+```
+T[]              // array diretto
+{ body: T[] }    // convenzione GPA
 ```
 
 ---
 
 ## Refresh manuale
-
-Utile dopo un salvataggio, una creazione o un'eliminazione:
 
 ```html
 <core-datatable #table [columns]="columns" [load]="loader" />
@@ -362,75 +322,71 @@ Utile dopo un salvataggio, una creazione o un'eliminazione:
 ```typescript
 @ViewChild('table') table!: DatatableComponent;
 
-async afterSave() {
-  await this.service.save(this.form.value);
-  this.toast.success('Salvato');
-  this.table.refresh();   // ricarica la pagina corrente
-}
+// Ricarica la pagina corrente
+this.table.refresh();
+
+// Ricarica e torna a pagina 1
+this.table.refresh(true);
 ```
 
 ---
 
-## Esempio completo
+## Loader personalizzato
+
+Per API con convenzioni diverse implementare `DatatableLoader<T>` direttamente:
+
+```typescript
+readonly loader: DatatableLoader<User> = (page, pageSize, sort) =>
+  this.http.get<UserPage>('/api/users', {
+    params: { p: page - 1, size: pageSize },
+  }).pipe(
+    map(resp => ({ items: resp.content, total: resp.totalElements })),
+  );
+```
+
+---
+
+## Esempio completo — in-memory con filtro
 
 ```typescript
 @Component({
-  imports: [DatatableComponent, TopbarComponent],
+  standalone: true,
+  imports: [DatatableComponent, MatFormFieldModule, MatInputModule],
   template: `
-    <core-topbar title="Utenti">
-      <button mat-flat-button (click)="nuovo()">
-        <mat-icon>add</mat-icon> Nuovo
-      </button>
-    </core-topbar>
+    <mat-form-field class="w-full mb-4">
+      <mat-label>Cerca comune</mat-label>
+      <input matInput (input)="onFilter($event)" />
+    </mat-form-field>
 
-    <core-datatable
-      #table
-      [columns]="columns"
-      [load]="loader"
-      [actions]="actions"
-      [rowBackground]="rowBackground"
-      [initialPageSize]="25"
-    />
-  `
+    <core-datatable #table [columns]="columns" [load]="loader" [initialPageSize]="25" />
+  `,
 })
-export class UsersComponent {
-  private http    = inject(HttpClient);
-  private router  = inject(Router);
-  private confirm = inject(ConfirmService);
-  private toast   = inject(ToastService);
+export class ComuniComponent {
+  private http = inject(HttpClient);
 
   @ViewChild('table') table!: DatatableComponent;
 
+  readonly filterText = signal('');
+
   readonly columns: DatatableColumn[] = [
-    { key: 'cognome',  label: 'Cognome', sortable: true },
-    { key: 'nome',     label: 'Nome',    sortable: true },
-    { key: 'email',    label: 'Email',   sortable: true },
-    { key: 'stato',    label: 'Stato', component: StatoBadgeComponent },
-    { key: 'premium',  label: 'Premium', component: IconaBoolComponent },
-    { key: '_',        label: 'Registrato il',
-      format: (row: User) => new Date(row.createdAt).toLocaleDateString('it-IT') },
+    { key: 'codice',    label: 'Codice',    sortable: true },
+    { key: 'nome',      label: 'Nome',      sortable: true },
+    { key: 'provincia', label: 'Provincia', sortable: true },
+    { key: 'regione',   label: 'Regione' },
   ];
 
-  readonly loader = createPagedLoader<User>(this.http, '/api/v1/users');
+  readonly loader = createInMemoryLoader<Comune>(this.http, '/api/v1/comuni', {
+    filter: () => this.filterText(),
+    filterFn: (row, text) => {
+      const lower = text.toLowerCase();
+      return row.nome.toLowerCase().includes(lower)
+          || row.codice.toLowerCase().includes(lower);
+    },
+  });
 
-  readonly actions: DatatableAction<User>[] = [
-    { icon: 'edit',   tooltip: 'Modifica', onClick: (r) => this.router.navigate(['/users', r.id]) },
-    { icon: 'delete', tooltip: 'Elimina',  onClick: (r) => this.elimina(r), hidden: (r) => !r.canDelete },
-  ];
-
-  readonly rowBackground = (row: User): string | null =>
-    row.stato === 'sospeso' ? '#fef9c3' : null;
-
-  async elimina(user: User) {
-    const ok = await this.confirm.confirm({
-      title: 'Elimina utente',
-      message: `Eliminare ${user.nome} ${user.cognome}?`,
-      type: 'danger',
-    });
-    if (!ok) return;
-    await firstValueFrom(this.http.delete(`/api/v1/users/${user.id}`));
-    this.toast.success('Utente eliminato');
-    this.table.refresh();
+  onFilter(event: Event): void {
+    this.filterText.set((event.target as HTMLInputElement).value);
+    this.table.refresh(true);
   }
 }
 ```
