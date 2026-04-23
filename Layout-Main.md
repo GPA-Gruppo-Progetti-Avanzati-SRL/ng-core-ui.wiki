@@ -3,7 +3,7 @@
 Shell completa dell'applicazione. Include:
 - **Sidenav** laterale sinistra collassabile con le voci di menu
 - **Toolbar** superiore con menu burger, titolo app, nome utente, logout
-- **App-switcher** laterale destro con accesso alle altre applicazioni GPA
+- **App-switcher** laterale destro (overlay `mat-sidenav`) con accesso alle altre applicazioni GPA
 - **Router outlet** per il contenuto della pagina corrente
 - `<core-toast />`, `<core-confirm />`, `<core-alert />` già integrati
 
@@ -26,12 +26,30 @@ Shell completa dell'applicazione. Include:
 
 ---
 
-## Sidenav
+## Stato del bootstrap
+
+Il layout legge `layoutState` direttamente da `SystemService` — non avvia il bootstrap né mantiene stato locale. Il bootstrap è avviato automaticamente dal service al lancio dell'app.
+
+```
+layoutState: 'loading' | 'ready' | 'error'
+```
+
+| Stato | Visualizzazione |
+|-------|----------------|
+| `loading` | `<core-loading-overlay />` — spinner a schermo intero |
+| `ready` | Layout completo: sidenav + toolbar + content |
+| `error` | `<page-error />` — pagina di errore inline (icona + messaggio) |
+
+Lo stato `error` viene attivato quando il bootstrap fallisce (environment o token non raggiungibili). Non avviene nessun redirect — la schermata di errore è mostrata in-place.
+
+---
+
+## Sidenav (sinistra)
 
 - Mostra le rotte con `menu: true`, ordinate per `order`
 - Icona + etichetta per ogni voce
 - Si collassa a icone-only tramite il bottone burger nella toolbar
-- La larghezza in stato espanso viene misurata dinamicamente sul testo effettivo
+- La larghezza in stato espanso viene misurata dinamicamente sul testo effettivo tramite `afterRenderEffect`
 
 ## Toolbar
 
@@ -43,9 +61,9 @@ Shell completa dell'applicazione. Include:
 | Icona logout | Naviga a `environment.logoutPath` |
 | Icona `more_vert` | Apre l'app-switcher laterale destro |
 
-## App-switcher
+## App-switcher (destra)
 
-Pannello laterale destro che mostra le applicazioni disponibili ricevute dal token (`appsSig`). L'app corrente è disabilitata. Include anche il link logout e la versione build (`AppVersion`, `AppSha`).
+Pannello overlay (`mat-sidenav mode="over" position="end"`) che mostra le applicazioni disponibili ricevute dal token (`appsSig`). L'app corrente è visivamente disabilitata. Include link logout e la versione build (`AppVersion`, `AppSha`).
 
 Se `environment.json` contiene il campo `logoUrl`, viene mostrato un logo circolare in cima al pannello:
 

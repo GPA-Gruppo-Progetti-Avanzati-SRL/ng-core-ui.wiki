@@ -8,10 +8,12 @@ Guard `CanActivateChild` che protegge le rotte verificando che il percorso corre
 
 ## Comportamento
 
-1. Se il bootstrap non è ancora avvenuto (nessun token caricato), lo esegue prima di procedere con la verifica
-2. `/forbidden` e `/not-found` sono sempre consentiti per evitare loop di redirect
-3. Confronta sia l'URL concreto che il path template (con placeholder `:param`), permettendo rotte come `/users/:id`
-4. La root `/` è considerata consentita se `''` o `'/'` è tra gli endpoint del token
+1. `/forbidden`, `/not-found` e `/error` sono sempre consentiti (loop prevention)
+2. Attende il completamento del bootstrap con `await system.bootstrap()` — la promise è già avviata da `SystemService`, il guard si aggancia alla stessa promise senza avviarne una nuova
+3. Se `layoutState() === 'error'` (bootstrap fallito) → redirect `/error`
+4. Confronta sia l'URL concreto che il path template (con placeholder `:param`), permettendo rotte come `/users/:id`
+5. La root `/` è considerata consentita se `''` o `'/'` è tra gli endpoint del token
+6. Non consentito → redirect `/forbidden`
 
 ---
 
@@ -22,7 +24,7 @@ URL richiesto: /users/42
                     ↓
 Path template: /users/:id
                     ↓
-Confronto contro allowedEndpoints da pathsSig
+Confronto contro allowedEndpoints da paths
                     ↓
 Consentito → true   /   Non consentito → redirect /forbidden
 ```
@@ -40,8 +42,9 @@ Consentito → true   /   Non consentito → redirect /forbidden
   canActivateChild: [MenuGuard],
   children: [
     // tutte le rotte di APP_ROUTES
-    { path: 'forbidden', component: ForbiddenComponent },
-    { path: '**',        component: NotFoundComponent },
+    { path: 'error',     component: ErrorPage },
+    { path: 'forbidden', component: ForbiddenPage },
+    { path: '**',        component: NotFoundPage },
   ]
 }
 ```
@@ -51,4 +54,4 @@ Consentito → true   /   Non consentito → redirect /forbidden
 ## Vedi anche
 
 - → [Routing e permessi](Routing) — struttura delle rotte e capability
-- → [SystemService](Service-System) — `pathsSig` e `allowedEndpoints`
+- → [SystemService](Service-System) — `paths`, `allowedEndpoints`, `layoutState`

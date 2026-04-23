@@ -11,7 +11,17 @@ Shell minimale con sola toolbar. Da usare per pagine che non richiedono navigazi
 provideRouter(toRoutes(APP_ROUTES, { layout: 'simple' }))
 ```
 
-oppure solo per alcune rotte, usando layout misti non ancora supportati nativamente — in quel caso montare `SimpleLayoutComponent` direttamente come layout di una sotto-gerarchia di rotte.
+---
+
+## Stato del bootstrap
+
+Come `MainLayoutComponent`, legge `layoutState` da `SystemService` senza avviare il bootstrap né mantenere stato locale:
+
+| Stato | Visualizzazione |
+|-------|----------------|
+| `loading` | `<core-loading-overlay />` |
+| `ready` | Toolbar + content |
+| `error` | `<page-error />` — pagina di errore inline |
 
 ---
 
@@ -22,7 +32,7 @@ oppure solo per alcune rotte, usando layout misti non ancora supportati nativame
 | Sidenav con menu | ✓ | — |
 | Toolbar con titolo | ✓ | ✓ |
 | App-switcher | ✓ | — |
-| Nome utente / Logout | ✓ | — |
+| Nome utente / Logout | ✓ | ✓ |
 | `core-toast` integrato | ✓ | — |
 | `core-confirm` integrato | ✓ | — |
 | `core-alert` integrato | ✓ | — |
@@ -30,7 +40,6 @@ oppure solo per alcune rotte, usando layout misti non ancora supportati nativame
 Con `SimpleLayoutComponent` aggiungere manualmente i componenti overlay se necessari:
 
 ```html
-<!-- Nel template del layout custom o della pagina root -->
 <core-toast />
 <core-confirm />
 <core-alert />
