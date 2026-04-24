@@ -150,6 +150,27 @@ Configura automaticamente `deployUrl`, `tokenUrl` (`/api/corectx/acl`) e `enviro
 
 ---
 
+## Claude Code Skills (opzionale)
+
+Se usi [Claude Code](https://claude.ai/code), è disponibile una skill dedicata che fornisce contesto su tutti i componenti e pattern di `ng-core-ui` (FormShell, DataTable, bootstrap, theming, schematics).
+
+**Prerequisiti** (se non già installati):
+
+```bash
+npx skills add angular/skills
+npx skills add smithery.ai
+```
+
+**Skill ng-core-ui:**
+
+```bash
+npx skills add GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-skills
+```
+
+Una volta installata, la skill viene caricata automaticamente in ogni sessione Claude Code all'interno del tuo progetto. Claude avrà contesto completo su FormShell (`FormModel`, `FormShellAction`), DataTable (`createPagedLoader`, `createInMemoryLoader`), sistema di bootstrap (`SystemService`, `provideGPAUICore`), temi e schematics.
+
+---
+
 ## Aggiornamento della libreria
 
 Quando viene rilasciata una nuova versione di `ng-core-ui`, usare il comando standard Angular:

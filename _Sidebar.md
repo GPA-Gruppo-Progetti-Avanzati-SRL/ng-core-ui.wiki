@@ -8,6 +8,7 @@
 - [Installazione e setup](Getting-Started)
 - [Configurazione ambiente](Configuration)
 - [Routing e permessi](Routing)
+- [Claude Code Skills](Getting-Started#claude-code-skills-opzionale)
 
 ### Layout
 - [MainLayout](Layout-Main)

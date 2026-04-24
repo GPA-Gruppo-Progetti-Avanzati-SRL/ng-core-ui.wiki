@@ -28,10 +28,10 @@ export class PersonaEditComponent {
       required(p.nome,    { message: 'Nome obbligatorio' });
       required(p.cognome, { message: 'Cognome obbligatorio' });
     },
-    [
-      { key: 'nome',      label: 'Nome',      component: TextInputFieldComponent },
-      { key: 'cognome',   label: 'Cognome',   component: TextInputFieldComponent },
-      { key: 'categoria', label: 'Categoria', component: ComboboxFieldComponent,
+    ft => [
+      { field: ft.nome,      label: 'Nome',      component: TextInputFieldComponent },
+      { field: ft.cognome,   label: 'Cognome',   component: TextInputFieldComponent },
+      { field: ft.categoria, label: 'Categoria', component: ComboboxFieldComponent,
         inputs: { options: [{ value: 'A', label: 'Tipo A' }, { value: 'B', label: 'Tipo B' }] } },
     ],
   );
@@ -72,13 +72,13 @@ export class PersonaEditComponent {
 
 ```typescript
 new FormModel<T>(
-  initialValue: T,          // oggetto con i valori iniziali
-  validators,               // funzione schema (required, min, max, ...)
-  layout: FormFieldUIDef[], // definizione campi UI
+  initialValue: T,                              // oggetto con i valori iniziali
+  schema,                                       // funzione schema (required, min, max, ...)
+  layout: (ft: FieldTree<T>) => FormFieldUIDef[], // factory che riceve ft e restituisce i campi
 )
 ```
 
-Il terzo argomento `FormFieldUIDef[]` specifica come visualizzare ogni campo — quale componente usare, il label, lo span nella griglia, eventuali input aggiuntivi.
+Il terzo argomento è una **factory function** che riceve il `FieldTree<T>` tipizzato e restituisce la definizione UI dei campi. Grazie alla tipizzazione su `T`, TypeScript cattura a compile time qualsiasi typo nei nomi dei campi.
 
 ### Accesso ai valori
 
@@ -107,7 +107,10 @@ readonly preview = computed(() =>
 protected readonly formModel = new FormModel(
   this.persona,   // { nome: 'Mario', cognome: 'Rossi', ... }
   p => { required(p.nome); required(p.cognome); },
-  [ ... ],
+  ft => [
+    { field: ft.nome,    label: 'Nome',    component: TextInputFieldComponent },
+    { field: ft.cognome, label: 'Cognome', component: TextInputFieldComponent },
+  ],
 );
 ```
 
@@ -203,7 +206,7 @@ new FormModel(
     email(p.email,         { message: 'Email non valida' });
     minLength(p.codice, 3, { message: 'Almeno 3 caratteri' });
   },
-  [ ... ],
+  ft => [ ... ],
 )
 ```
 
@@ -215,13 +218,15 @@ Gli errori vengono mostrati nei campi solo dopo che sono stati toccati. `formMod
 
 | Proprietà | Tipo | Descrizione |
 |---|---|---|
-| `key` | `string` | Chiave del campo — deve corrispondere a una proprietà del modello |
+| `field` | `FieldTree<any>` | Riferimento diretto al nodo del form (es. `ft.nome`) — **type-safe** |
 | `label` | `string` | Etichetta visibile |
 | `component` | `Type<CoreFieldComponent>` | Componente da renderizzare |
 | `span` | `number?` | Colonne occupate nella griglia (default: `1`, max: `columns`) |
 | `inputs` | `Record<string, any>?` | Input aggiuntivi passati al componente (es. `options`) |
 
 > **`FormFieldUIDef` è solo layout UI.** Validazione, visibilità e disabilitazione si dichiarano nello schema del `FormModel`.
+>
+> Usando `field: ft.nomeCampo` invece di `key: 'nomeCampo'`, TypeScript cattura i typo a compile time.
 
 ---
 
@@ -240,12 +245,12 @@ new FormModel(
     hidden(p.cf,    () => p.tipo().value() !== 'persona');
     disabled(p.note, () => !p.tipo().value());
   },
-  [
-    { key: 'tipo',  label: 'Tipo',  component: ComboboxFieldComponent,
+  ft => [
+    { field: ft.tipo,  label: 'Tipo',  component: ComboboxFieldComponent,
       inputs: { options: [{ value: 'azienda', label: 'Azienda' }, { value: 'persona', label: 'Persona' }] } },
-    { key: 'piva',  label: 'P.IVA', component: TextInputFieldComponent },
-    { key: 'cf',    label: 'C.F.',  component: TextInputFieldComponent },
-    { key: 'note',  label: 'Note',  component: TextareaFieldComponent, span: 2 },
+    { field: ft.piva,  label: 'P.IVA', component: TextInputFieldComponent },
+    { field: ft.cf,    label: 'C.F.',  component: TextInputFieldComponent },
+    { field: ft.note,  label: 'Note',  component: TextareaFieldComponent, span: 2 },
   ],
 )
 ```
@@ -270,9 +275,9 @@ Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappat
 ### `TextInputFieldComponent`
 
 ```typescript
-{ key: 'email', label: 'Email', component: TextInputFieldComponent,
+{ field: ft.email, label: 'Email', component: TextInputFieldComponent,
   inputs: { type: 'email' } }
-{ key: 'eta',   label: 'Età',   component: TextInputFieldComponent,
+{ field: ft.eta,   label: 'Età',   component: TextInputFieldComponent,
   inputs: { type: 'number' } }
 ```
 
@@ -285,7 +290,7 @@ Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappat
 ### `TextareaFieldComponent`
 
 ```typescript
-{ key: 'note', label: 'Note', component: TextareaFieldComponent, span: 2,
+{ field: ft.note, label: 'Note', component: TextareaFieldComponent, span: 2,
   inputs: { rows: 4 } }
 ```
 
@@ -298,7 +303,7 @@ Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappat
 ### `ComboboxFieldComponent`
 
 ```typescript
-{ key: 'stato', label: 'Stato', component: ComboboxFieldComponent,
+{ field: ft.stato, label: 'Stato', component: ComboboxFieldComponent,
   inputs: {
     options: [
       { value: 'attivo',  label: 'Attivo' },
@@ -317,7 +322,7 @@ Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappat
 ### `DatepickerFieldComponent`
 
 ```typescript
-{ key: 'nascita', label: 'Data di nascita', component: DatepickerFieldComponent }
+{ field: ft.nascita, label: 'Data di nascita', component: DatepickerFieldComponent }
 ```
 
 Nessun input extra. Il valore nel modello è un oggetto `Date`.
@@ -331,7 +336,7 @@ Apre una dialog custom implementata nell'app e riceve un `{ id, label }`.
 ```typescript
 import { LookupFieldComponent, LookupResult } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
 
-{ key: 'persona', label: 'Persona', component: LookupFieldComponent,
+{ field: ft.persona, label: 'Persona', component: LookupFieldComponent,
   inputs: {
     dialogConfig: {
       component: PersonaPickerDialog,
