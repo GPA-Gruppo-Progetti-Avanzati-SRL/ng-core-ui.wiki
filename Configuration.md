@@ -7,6 +7,7 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
 ```json
 {
   "appId": "my-app",
+  "appTitle": "My App",
   "appDescription": "La mia applicazione",
   "theme": "gpa",
   "logoutPath": "/logout",
@@ -25,6 +26,7 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
 | Campo | Tipo | Obbligatorio | Descrizione |
 |-------|------|:---:|-------------|
 | `appId` | `string` | ✓ | Identificativo applicazione. Usato come header `AppId` nella chiamata token e come chiave di cifratura se `encryptToken: true` |
+| `appTitle` | `string` | ✓ | Titolo visualizzato nel tab del browser (via `Title` service). Impostato da `SystemService` quando il bootstrap completa con successo |
 | `appDescription` | `string` | ✓ | Nome applicazione mostrato nella toolbar |
 | `theme` | `string` | ✓ | Tema grafico: `gpa`, `cobalt`, `forest` |
 | `logoutPath` | `string` | ✓ | URL di logout (link nel layout) |

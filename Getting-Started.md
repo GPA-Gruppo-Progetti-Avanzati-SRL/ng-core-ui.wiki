@@ -58,6 +58,7 @@ Il file viene servito staticamente dall'applicazione e letto a runtime:
 ```json
 {
   "appId": "my-app",
+  "appTitle": "My App",
   "appDescription": "La mia applicazione",
   "theme": "gpa",
   "logoutPath": "/logout",

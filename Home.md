@@ -56,11 +56,11 @@ Libreria UI condivisa per le applicazioni GPA (Gruppo Progetti Avanzati). Fornis
 ## Architettura bootstrap
 
 ```
-provideGPAUICore()
+SystemService (constructor)
       │
-      ├─ GET /environment/environment.json  → environmentSig (appId, theme, logoutPath…)
+      ├─ GET /environment/environment.json  → environment (appId, appTitle, theme, logoutPath…)
       │
-      └─ GET /api/token (header AppId)     → whoamiSig, pathsSig, menuTreeSig, appsSig
+      └─ GET /api/token (header AppId)     → whoami, paths, menuTree (computed), apps, sites
 ```
 
-Il bootstrap avviene automaticamente al primo render del `MainLayoutComponent`. Chiamate concorrenti riusano la stessa `Promise` (deduplicazione).
+Il bootstrap parte automaticamente nel costruttore di `SystemService` via `queueMicrotask`. Chiamate concorrenti riusano la stessa `Promise` (deduplicazione). In caso di errore lo stato `layoutState() === 'error'` mostra la pagina di errore inline.

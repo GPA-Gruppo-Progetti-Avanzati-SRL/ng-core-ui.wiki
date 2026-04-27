@@ -74,7 +74,7 @@ export class PersonaEditComponent {
 new FormModel<T>(
   initialValue: T,                              // oggetto con i valori iniziali
   schema,                                       // funzione schema (required, min, max, ...)
-  layout: (ft: FieldTree<T>) => FormFieldUIDef[], // factory che riceve ft e restituisce i campi
+  layout: (ft: FieldTree<T>) => FormFieldDef<T>[], // factory che riceve ft e restituisce i campi
 )
 ```
 
@@ -214,7 +214,7 @@ Gli errori vengono mostrati nei campi solo dopo che sono stati toccati. `formMod
 
 ---
 
-## `FormFieldUIDef` — proprietà
+## `FormFieldDef` — proprietà
 
 | Proprietà | Tipo | Descrizione |
 |---|---|---|
@@ -224,9 +224,9 @@ Gli errori vengono mostrati nei campi solo dopo che sono stati toccati. `formMod
 | `span` | `number?` | Colonne occupate nella griglia (default: `1`, max: `columns`) |
 | `inputs` | `Record<string, any>?` | Input aggiuntivi passati al componente (es. `options`) |
 
-> **`FormFieldUIDef` è solo layout UI.** Validazione, visibilità e disabilitazione si dichiarano nello schema del `FormModel`.
+> **`FormFieldDef` è solo layout UI.** Validazione, visibilità e disabilitazione si dichiarano nello schema del `FormModel`.
 >
-> Usando `field: ft.nomeCampo` invece di `key: 'nomeCampo'`, TypeScript cattura i typo a compile time.
+> Usando `field: ft.nomeCampo` invece di una stringa `key`, TypeScript cattura i typo a compile time.
 
 ---
 

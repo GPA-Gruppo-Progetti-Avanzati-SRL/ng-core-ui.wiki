@@ -10,9 +10,9 @@ Tabella generica con paginazione e ordinamento, integrata con la convenzione API
 La tabella mantiene sempre la stessa altezza indipendentemente dal numero di righe restituite (le righe mancanti vengono riempite con placeholder).
 
 **Convenzione API GPA (server-side):**
-- Request: `GET /endpoint?page=N&pageSize=M` (pagina 1-based)
-- Response body: `{ body: T[] }`
-- Response header: `total-elements: <count>`
+- Request: `GET /endpoint?pagenumber=N&pagesize=M` (pagina 1-based)
+- Response body: `T[]` (array diretto)
+- Response header: `totalCount: <count>`
 
 ---
 
@@ -181,6 +181,7 @@ readonly actions: DatatableAction<User>[] = [
 | `onClick` | `(row) => void` | Handler al click |
 | `visible` | `(row) => boolean?` | Mostra il bottone per quella riga (default `true`). Se il row param viene ignorato funziona come toggle globale signal-based |
 | `disabled` | `(row) => boolean?` | Disabilita il bottone per quella riga |
+| `buttonClass` | `string?` | Classe CSS aggiuntiva da applicare al bottone |
 
 > **Colonna Actions automatica:** se tutte le azioni hanno `visible` che ritorna `false` (es. `visible: () => isAdmin()` con `isAdmin()` falso), la colonna Actions scompare automaticamente dalla tabella.
 
@@ -204,6 +205,13 @@ readonly rowBackground = (row: Order): string | null => {
 
 Factory per la convenzione API GPA. Ogni cambio pagina/sort esegue una nuova chiamata HTTP.
 
+Firma: `createPagedLoader<T>(http, url, params?, headers?)`
+
+| Parametro | Tipo | Descrizione |
+|-----------|------|-------------|
+| `params` | `() => Record<string,string\|number>` | Parametri query aggiuntivi, rievalutati ad ogni chiamata |
+| `headers` | `() => Record<string,string>` | Header HTTP custom da iniettare nella richiesta |
+
 ```typescript
 // Base
 readonly loader = createPagedLoader<User>(inject(HttpClient), '/api/v1/users');
@@ -219,6 +227,13 @@ readonly filtroNome = signal('');
 readonly loader     = createPagedLoader<User>(
   inject(HttpClient), '/api/v1/users',
   () => ({ nome: this.filtroNome() }),
+);
+
+// Con header custom (es. multi-tenant)
+readonly loader = createPagedLoader<User>(
+  inject(HttpClient), '/api/v1/users',
+  () => ({ stato: 'attivo' }),
+  () => ({ 'X-Tenant': this.tenantId() }),
 );
 ```
 

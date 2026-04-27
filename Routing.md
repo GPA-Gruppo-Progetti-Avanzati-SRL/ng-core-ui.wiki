@@ -114,14 +114,14 @@ npm run generate-page -- --name=user-list --description="Elenco utenti" --icon=p
 
 ---
 
-## Generare `routes.json` per il backend
+## Generare `routes.yaml` per il backend
 
 ```bash
 npm run generate-routes
-# → dist/caps/ui/routes.json
+# → dist/caps/ui/routes.yaml
 ```
 
-Il file JSON contiene tutte le capability UI registrate, usato dal backend per il seeding iniziale dei permessi.
+Il file YAML contiene tutte le capability UI registrate, usato dal backend per il seeding iniziale dei permessi.
 
 ---
 
