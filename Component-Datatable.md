@@ -7,7 +7,7 @@ Tabella generica con paginazione e ordinamento, integrata con la convenzione API
 | **Server-side** | `createPagedLoader` | Dataset grandi, filtri/sort delegati al backend |
 | **In-memory** | `createInMemoryLoader` | Dataset piccoli/medi, filtro e sort lato client |
 
-La tabella mantiene sempre la stessa altezza indipendentemente dal numero di righe restituite (le righe mancanti vengono riempite con placeholder).
+La tabella mostra esattamente le righe restituite, senza righe placeholder di riempimento. In caso di errore HTTP viene mostrato un banner di errore inline al posto della tabella e del paginator.
 
 **Convenzione API GPA (server-side):**
 - Request: `GET /endpoint?pagenumber=N&pagesize=M` (pagina 1-based)
@@ -316,6 +316,7 @@ async afterSave() {
 | Opzione | Tipo | Descrizione |
 |---|---|---|
 | `extraParams` | `() => Record<string, string \| number>` | Parametri URL aggiuntivi, valutati solo al momento del fetch |
+| `headers` | `() => Record<string, string>` | Header HTTP custom, valutati solo al momento del fetch |
 | `filter` | `() => string` | Segnale/funzione che restituisce il testo di ricerca |
 | `filterFn` | `(row: T, text: string) => boolean` | Predicato custom. Se omesso: ricerca su tutti i campi stringa |
 
