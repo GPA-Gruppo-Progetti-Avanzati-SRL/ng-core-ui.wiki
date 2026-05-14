@@ -11,7 +11,8 @@
 - [Claude Code Skills](Getting-Started#claude-code-skills-opzionale)
 
 ### Layout
-- [MainLayout](Layout-Main)
+- [FullLayout](Layout-Full)
+- [RightLayout](Layout-Right)
 - [SimpleLayout](Layout-Simple)
 
 ### Componenti UI

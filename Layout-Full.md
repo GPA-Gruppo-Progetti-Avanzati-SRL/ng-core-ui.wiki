@@ -1,4 +1,4 @@
-# MainLayoutComponent
+# FullLayoutComponent
 
 Shell completa dell'applicazione. Include:
 - **Sidenav** laterale sinistra collassabile con le voci di menu
@@ -7,7 +7,7 @@ Shell completa dell'applicazione. Include:
 - **Router outlet** per il contenuto della pagina corrente
 - `<core-toast />`, `<core-confirm />`, `<core-alert />` già integrati
 
-> Non è necessario usare `MainLayoutComponent` direttamente — viene applicato automaticamente da `toRoutes()` a tutte le rotte dichiarate in `APP_ROUTES`.
+> Non è necessario usare `FullLayoutComponent` direttamente — viene applicato automaticamente da `toRoutes()` a tutte le rotte dichiarate in `APP_ROUTES` (è il layout di default).
 
 ---
 
@@ -16,7 +16,7 @@ Shell completa dell'applicazione. Include:
 `toRoutes(APP_ROUTES)` genera una struttura del tipo:
 
 ```
-/                          ← MainLayoutComponent + MenuGuard
+/                          ← FullLayoutComponent + MenuGuard
 ├── ''                     ← HomeComponent
 ├── 'users'                ← UsersComponent
 ├── 'users/:id'            ← UserDetailComponent
@@ -57,13 +57,13 @@ Lo stato `error` viene attivato quando il bootstrap fallisce (environment o toke
 |----------|-------------|
 | Bottone burger | Espande/collassa la sidenav |
 | Titolo | `appDescription` da `environment.json` |
-| Nome utente | `whoamiSig().user` dal token |
+| Nome utente | `whoami().user` dal token |
 | Icona logout | Naviga a `environment.logoutPath` |
 | Icona `more_vert` | Apre l'app-switcher laterale destro |
 
 ## App-switcher (destra)
 
-Pannello overlay (`mat-sidenav mode="over" position="end"`) che mostra le applicazioni disponibili ricevute dal token (`appsSig`). L'app corrente è visivamente disabilitata. Include link logout e la versione build (`AppVersion`, `AppSha`).
+Pannello overlay (`mat-sidenav mode="over" position="end"`) implementato dal componente condiviso `AppSwitcherComponent` (`core-app-switcher`). Mostra le applicazioni disponibili ricevute dal token. L'app corrente è visivamente disabilitata. Include link logout e la versione build (`AppVersion`, `AppSha`).
 
 Se `environment.json` contiene il campo `logoUrl`, viene mostrato un logo circolare in cima al pannello:
 
@@ -77,7 +77,7 @@ Se il campo è assente, il logo non compare.
 
 ## Componenti già integrati
 
-`core-toast`, `core-confirm` e `core-alert` sono già presenti nel template del `MainLayoutComponent`. **Non è necessario aggiungere questi tag nelle pagine.**
+`core-toast`, `core-confirm` e `core-alert` sono già presenti nel template del `FullLayoutComponent`. **Non è necessario aggiungere questi tag nelle pagine.**
 
 Se si usa `SimpleLayoutComponent` o un layout personalizzato, aggiungerli manualmente:
 
@@ -91,6 +91,7 @@ Se si usa `SimpleLayoutComponent` o un layout personalizzato, aggiungerli manual
 
 ## Vedi anche
 
-- → [SimpleLayout](Layout-Simple) — layout senza sidenav
+- → [RightLayout](Layout-Right) — layout senza sidenav sinistra, con solo app-switcher
+- → [SimpleLayout](Layout-Simple) — layout senza sidenav e senza app-switcher
 - → [Routing e permessi](Routing) — come configurare le rotte
 - → [Toast](Component-Toast), [Confirm](Component-Confirm), [Alert](Component-Alert)

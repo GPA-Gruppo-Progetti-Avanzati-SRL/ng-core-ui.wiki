@@ -71,12 +71,20 @@ cap:<appId>:ui:<pageName>
 
 ## `toRoutes()`
 
-La funzione `toRoutes()` avvolge automaticamente tutte le rotte in `MainLayoutComponent` con `MenuGuard` e aggiunge le rotte di servizio `/forbidden` e `/**` (not-found).
+La funzione `toRoutes()` avvolge automaticamente tutte le rotte nel layout scelto con `MenuGuard` e aggiunge le rotte di servizio `/forbidden` e `/**` (not-found).
 
 ```typescript
-// Layout alternativo
-provideRouter(toRoutes(APP_ROUTES, { layout: 'simple' }))
+provideRouter(toRoutes(APP_ROUTES))                          // default: 'full'
+provideRouter(toRoutes(APP_ROUTES, { layout: 'right' }))    // toolbar + app-switcher, no sidenav
+provideRouter(toRoutes(APP_ROUTES, { layout: 'simple' }))   // solo toolbar
+provideRouter(toRoutes(APP_ROUTES, { guard: false }))        // disabilita MenuGuard
 ```
+
+| Opzione `layout` | Componente | Sidenav sinistra | App-switcher |
+|-----------------|-----------|:---:|:---:|
+| `'full'` (default) | `FullLayoutComponent` | ✓ | ✓ |
+| `'right'` | `RightLayoutComponent` | — | ✓ |
+| `'simple'` | `SimpleLayoutComponent` | — | — |
 
 ---
 

@@ -12,7 +12,7 @@ Libreria UI condivisa per le applicazioni GPA (Gruppo Progetti Avanzati). Fornis
 
 | Area | Cosa fornisce |
 |------|--------------|
-| **Layout** | `MainLayoutComponent` (sidenav + toolbar + app-switcher) e `SimpleLayoutComponent` |
+| **Layout** | `FullLayoutComponent` (sidenav + toolbar + app-switcher), `RightLayoutComponent` (toolbar + app-switcher) e `SimpleLayoutComponent` |
 | **Componenti** | Card, Topbar, PageHeader, Toast, Confirm, Alert, LoadingOverlay, DataTable, FormShell |
 | **Sistema** | Bootstrap automatico (token + ambiente), guard permessi, interceptor HTTP |
 | **Temi** | GPA, Cobalt, Forest — basati su Angular Material 3 + Tailwind CSS v4 |
@@ -28,7 +28,8 @@ Libreria UI condivisa per le applicazioni GPA (Gruppo Progetti Avanzati). Fornis
 - → [Routing e permessi](Routing) — `CoreRoute`, `MenuGuard`, `generate-page`
 
 ### Layout
-- → [MainLayout](Layout-Main) — shell completa con sidenav collassabile e app-switcher
+- → [FullLayout](Layout-Full) — shell completa con sidenav collassabile e app-switcher
+- → [RightLayout](Layout-Right) — toolbar + app-switcher, senza sidenav di navigazione
 - → [SimpleLayout](Layout-Simple) — shell minimale con sola toolbar
 
 ### Componenti UI
