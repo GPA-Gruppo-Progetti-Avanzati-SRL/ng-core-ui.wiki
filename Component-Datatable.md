@@ -1,13 +1,14 @@
 # DataTable (`core-datatable`)
 
-Tabella generica con paginazione e ordinamento, integrata con la convenzione API GPA. Supporta due modalità di caricamento:
+Tabella generica con paginazione e ordinamento. Supporta tre modalità di caricamento:
 
-| Modalità | Factory | Quando usarla |
+| Modalità | Come si usa | Quando usarla |
 |---|---|---|
-| **Server-side** | `createPagedLoader` | Dataset grandi, filtri/sort delegati al backend |
-| **In-memory** | `createInMemoryLoader` | Dataset piccoli/medi, filtro e sort lato client |
+| **Signal** | `[data]="mySignal"` | Dati già in memoria come signal Angular — si aggiorna automaticamente |
+| **In-memory** | `[load]="createInMemoryLoader(...)"` | Fetch HTTP unico, poi filtro/sort/pagina lato client |
+| **Server-side** | `[load]="createPagedLoader(...)"` | Dataset grandi, filtri/sort delegati al backend |
 
-La tabella mostra esattamente le righe restituite, senza righe placeholder di riempimento. In caso di errore HTTP viene mostrato un banner di errore inline al posto della tabella e del paginator.
+La tabella mostra esattamente le righe restituite, senza righe placeholder di riempimento. In caso di errore HTTP viene mostrato un banner di errore inline al posto della tabella e del paginator. Durante il caricamento le righe e i bottoni azione sono nascosti, lasciando visibile solo lo spinner.
 
 **Convenzione API GPA (server-side):**
 - Request: `GET /endpoint?pagenumber=N&pagesize=M` (pagina 1-based)
@@ -16,7 +17,98 @@ La tabella mostra esattamente le righe restituite, senza righe placeholder di ri
 
 ---
 
-## Utilizzo base
+## Input disponibili
+
+| Input | Tipo | Default | Descrizione |
+|-------|------|---------|-------------|
+| `columns` | `DatatableColumn[]` | — | Definizione colonne **(obbligatorio)** |
+| `data` | `(() => T[]) \| null` | `null` | Signal (o getter) come sorgente dati reattiva |
+| `load` | `DatatableLoader \| null` | `null` | Funzione di caricamento HTTP |
+| `actions` | `DatatableAction[]` | `[]` | Bottoni azione per riga |
+| `selectionMode` | `DatatableSelectionMode` | `'none'` | Modalità di selezione righe (`'none'` \| `'single'` \| `'multi'`) |
+| `rowBackground` | `(row) => string \| null` | — | Colore di sfondo CSS della riga |
+| `pageSizeOptions` | `number[]` | `[10, 25, 50]` | Opzioni per il selettore pageSize |
+| `initialPageSize` | `number` | `10` | Dimensione pagina iniziale |
+
+> `data` e `load` sono entrambi facoltativi. Fornire esattamente uno dei due; se nessuno è fornito la tabella rimane vuota (warning in dev).
+
+---
+
+## Modalità signal — `[data]`
+
+Passare un `Signal<T[]>` direttamente. La tabella si aggiorna automaticamente ad ogni cambiamento del signal — nessun `refresh()` necessario.
+
+```typescript
+import { DatatableComponent, DatatableColumn } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+
+@Component({
+  imports: [DatatableComponent],
+  template: `<core-datatable [columns]="columns" [data]="items" />`,
+})
+export class UsersComponent {
+  readonly items = signal<User[]>([]);
+
+  readonly columns: DatatableColumn[] = [
+    { key: 'nome',    label: 'Nome' },
+    { key: 'cognome', label: 'Cognome' },
+    { key: 'email',   label: 'Email' },
+  ];
+
+  // La tabella si aggiorna automaticamente
+  load() {
+    this.http.get<User[]>('/api/v1/users').subscribe(data => this.items.set(data));
+  }
+}
+```
+
+Poiché `Signal<T>` è una funzione `() => T`, il binding `[data]="items"` passa il signal stesso (non il suo valore). La tabella chiama `items()` internamente ad ogni ciclo reattivo.
+
+### Con ordinamento client-side
+
+```typescript
+readonly columns: DatatableColumn[] = [
+  { key: 'cognome', label: 'Cognome', sortable: true },
+  { key: 'nome',    label: 'Nome',    sortable: true },
+];
+```
+
+Il click sull'intestazione colonna ordina i dati in memoria automaticamente, senza configurazione aggiuntiva.
+
+---
+
+## `createSignalLoader` — loader da signal (alternativa)
+
+Factory da usare con `[load]` quando si preferisce il pattern loader ma con dati da signal. Utile quando il componente già usa `[load]` e si vuole aggiungere un filtro testo.
+
+```typescript
+import { createSignalLoader } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+
+readonly filterText = signal('');
+readonly items      = signal<User[]>([]);
+
+readonly loader = createSignalLoader(() => this.items(), {
+  filter: () => this.filterText(),
+});
+```
+
+```html
+<core-datatable [columns]="columns" [load]="loader" />
+```
+
+Per riflettere un cambiamento del signal chiamare `datatable.refresh()`.
+
+### `SignalLoaderOptions`
+
+| Opzione | Tipo | Descrizione |
+|---|---|---|
+| `filter` | `() => string` | Testo di ricerca, rievalutato ad ogni chiamata |
+| `filterFn` | `(row: T, text: string) => boolean` | Predicato custom. Se omesso: ricerca su tutti i campi stringa |
+
+> **Preferire `[data]` quando possibile** — è più semplice e si aggiorna senza `refresh()`. Usare `createSignalLoader` solo quando occorre il filtro testo con il pattern loader esistente.
+
+---
+
+## Utilizzo base — `createPagedLoader`
 
 ```typescript
 import {
@@ -49,19 +141,6 @@ export class UsersComponent {
 
 ---
 
-## Input disponibili
-
-| Input | Tipo | Default | Descrizione |
-|-------|------|---------|-------------|
-| `columns` | `DatatableColumn[]` | — | Definizione colonne **(obbligatorio)** |
-| `load` | `DatatableLoader` | — | Funzione di caricamento **(obbligatorio)** |
-| `actions` | `DatatableAction[]` | `[]` | Bottoni azione per riga |
-| `rowBackground` | `(row) => string \| null` | — | Colore di sfondo CSS della riga |
-| `pageSizeOptions` | `number[]` | `[10, 25, 50]` | Opzioni per il selettore pageSize |
-| `initialPageSize` | `number` | `10` | Dimensione pagina iniziale |
-
----
-
 ## Ordinamento
 
 ### Server-side (`createPagedLoader`)
@@ -76,9 +155,9 @@ readonly columns: DatatableColumn[] = [
 ];
 ```
 
-### Client-side (`createInMemoryLoader`)
+### Client-side (`createInMemoryLoader`, `createSignalLoader`, `[data]`)
 
-Il sort viene applicato automaticamente sul dataset in cache — basta aggiungere `sortable: true` alla colonna. Non richiede configurazione aggiuntiva.
+Il sort viene applicato automaticamente sul dataset — basta aggiungere `sortable: true` alla colonna.
 
 ### `DatatableSort`
 
@@ -153,6 +232,78 @@ readonly columns: DatatableColumn[] = [
 
 ---
 
+## Selezione righe
+
+Aggiungere `selectionMode` per abilitare la selezione. Sono disponibili tre modalità:
+
+| Modalità | UI | Comportamento |
+|---|---|---|
+| `'none'` (default) | nessuna colonna | zero breaking changes, invariato |
+| `'single'` | radio button a sinistra | click per selezionare / ri-click per deselezionare |
+| `'multi'` | checkbox per riga + select-all nell'header | selezione multipla, persiste tra i cambi di pagina |
+
+### API selezione
+
+| | Tipo | Descrizione |
+|---|---|---|
+| `selectionChange` | `OutputRef<unknown[]>` | emette ad ogni cambio, sempre un array |
+| `selectedRows` | `Signal<unknown[]>` | signal readonly con la selezione corrente |
+| `clearSelection()` | `() => void` | resetta la selezione (utile dopo azioni bulk) |
+
+### Esempio — multi selezione con azione bulk
+
+```typescript
+@Component({
+  imports: [DatatableComponent],
+  template: `
+    <core-datatable
+      [columns]="columns"
+      [load]="loader"
+      selectionMode="multi"
+      (selectionChange)="selected = $event"
+      #dt
+    />
+    <button mat-flat-button (click)="deleteSelected()">
+      Elimina {{ selected.length }} selezionati
+    </button>
+  `,
+})
+export class OrdiniComponent {
+  @ViewChild('dt') dt!: DatatableComponent;
+
+  selected: unknown[] = [];
+
+  async deleteSelected(): Promise<void> {
+    await this.service.deleteMany(this.selected as Ordine[]);
+    this.dt.clearSelection();
+    this.dt.refresh(true);
+  }
+}
+```
+
+### Esempio — selezione singola
+
+```html
+<core-datatable
+  [columns]="columns"
+  [load]="loader"
+  selectionMode="single"
+  (selectionChange)="onRowSelect($event[0])"
+/>
+```
+
+```typescript
+onRowSelect(row: unknown): void {
+  this.detail = row as Ordine;  // $event[0] oppure undefined se deselezionato
+}
+```
+
+> **`select-all` nell'header** agisce solo sulla pagina corrente. La selezione cross-page persiste automaticamente: selezionare dalla pagina 1, andare alla pagina 2 e selezionare altre righe — entrambe le selezioni sono in `selectedRows`.
+
+> **`rowBackground` e selezione**: se viene fornito sia `rowBackground` che `selectionMode`, il colore di `rowBackground` ha la precedenza sull'highlight di selezione (`bg-primary/5`).
+
+---
+
 ## Bottoni azione per riga
 
 ```typescript
@@ -179,11 +330,13 @@ readonly actions: DatatableAction<User>[] = [
 | `icon` | `string` | Nome icona Material |
 | `tooltip` | `string?` | Testo tooltip al hover |
 | `onClick` | `(row) => void` | Handler al click |
-| `visible` | `(row) => boolean?` | Mostra il bottone per quella riga (default `true`). Se il row param viene ignorato funziona come toggle globale signal-based |
+| `visible` | `(row) => boolean?` | Mostra il bottone per quella riga (default `true`) |
 | `disabled` | `(row) => boolean?` | Disabilita il bottone per quella riga |
 | `buttonClass` | `string?` | Classe CSS aggiuntiva da applicare al bottone |
 
-> **Colonna Actions automatica:** se tutte le azioni hanno `visible` che ritorna `false` (es. `visible: () => isAdmin()` con `isAdmin()` falso), la colonna Actions scompare automaticamente dalla tabella.
+> **Colonna Actions automatica:** se tutte le azioni hanno `visible` che ritorna `false`, la colonna Actions scompare automaticamente.
+
+> **Durante il caricamento** i bottoni azione sono nascosti insieme alle righe (`visibility: hidden`) — l'overlay spinner copre l'intera area tabella.
 
 ---
 
@@ -333,6 +486,8 @@ T[]              // array diretto
 
 ## Refresh manuale
 
+Funziona con tutte e tre le modalità. In modalità `[data]` è necessario solo per il reset pagina — i cambiamenti del signal si riflettono automaticamente.
+
 ```html
 <core-datatable #table [columns]="columns" [load]="loader" />
 ```
@@ -361,6 +516,45 @@ readonly loader: DatatableLoader<User> = (page, pageSize, sort) =>
     map(resp => ({ items: resp.content, total: resp.totalElements })),
   );
 ```
+
+---
+
+## Esempio completo — signal con filtro
+
+```typescript
+@Component({
+  standalone: true,
+  imports: [DatatableComponent, MatFormFieldModule, MatInputModule],
+  template: `
+    <mat-form-field class="w-full mb-4">
+      <mat-label>Cerca</mat-label>
+      <input matInput [value]="filterText()" (input)="filterText.set($any($event.target).value)" />
+    </mat-form-field>
+
+    <core-datatable [columns]="columns" [data]="filteredItems" />
+  `,
+})
+export class UsersComponent {
+  private readonly _allItems = signal<User[]>([]);
+  readonly filterText = signal('');
+
+  readonly filteredItems = computed(() => {
+    const text = this.filterText().toLowerCase();
+    if (!text) return this._allItems();
+    return this._allItems().filter(u =>
+      u.cognome.toLowerCase().includes(text) || u.nome.toLowerCase().includes(text),
+    );
+  });
+
+  readonly columns: DatatableColumn[] = [
+    { key: 'cognome', label: 'Cognome', sortable: true },
+    { key: 'nome',    label: 'Nome',    sortable: true },
+    { key: 'email',   label: 'Email' },
+  ];
+}
+```
+
+> Con `[data]` il filtro può stare in un `computed()` nel componente — senza `filterFn` nel loader e senza `refresh()`.
 
 ---
 

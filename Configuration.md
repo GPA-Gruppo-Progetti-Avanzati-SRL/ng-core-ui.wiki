@@ -32,6 +32,7 @@ File JSON servito staticamente e letto a runtime dalla libreria. Va posizionato 
 | `logoutPath` | `string` | ✓ | URL di logout (link nel layout) |
 | `logoUrl` | `string` | — | URL del logo mostrato nell'app-switcher (HTTPS, CDN, path relativo). Se assente, il logo non viene visualizzato |
 | `encryptToken` | `boolean` | — | Se `true`, la risposta del token endpoint è cifrata con AES-GCM usando `appId` come chiave |
+| `language` | `string` | — | Locale da applicare ai componenti Material (es. `"it"`, `"en"`). Guida `DateAdapter.setLocale()` per il DatePicker e i label del paginator (`GpaPaginatorIntl`). Default effettivo: `"it"` se assente |
 | `properties` | `Record<string, unknown>` | — | Configurazione arbitraria app-specific, accessibile via `SystemService.getEnvironmentProperty(key)`. Convenzione: `homeTitle` e `homeSubTitle` sono usati dalla home page generata dallo schematic |
 
 ---

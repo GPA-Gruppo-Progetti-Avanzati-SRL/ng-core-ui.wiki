@@ -16,6 +16,7 @@
 - [SimpleLayout](Layout-Simple)
 
 ### Componenti UI
+- [Button](Component-Button)
 - [Card](Component-Card)
 - [Topbar](Component-Topbar)
 - [Page Header](Component-Page-Header)
@@ -25,6 +26,7 @@
 - [Loading Overlay](Component-Loading)
 - [DataTable](Component-Datatable)
 - [FormShell](Component-FormShell)
+- [KV Picker](Component-KvPicker)
 
 ### Servizi e sistema
 - [SystemService](Service-System)
