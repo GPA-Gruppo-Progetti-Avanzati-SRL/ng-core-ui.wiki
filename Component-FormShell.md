@@ -136,6 +136,7 @@ export interface FormShellAction {
   label?:    string;           // testo bottone
   tooltip?:  string;           // tooltip al hover
   variant?:  'icon' | 'text' | 'filled'; // stile (default: 'icon' se no label, 'text' se label)
+  color?:    ButtonColor;      // colore del bottone (default: 'tertiary')
   position?: 'inline' | 'footer';        // posizione (default: 'inline')
   onClick:   () => void;
   visible?:  () => boolean;    // funzione reattiva per nascondere/mostrare (default: true)
@@ -153,6 +154,20 @@ export interface FormShellAction {
 
 > Se `variant` è omesso: `'icon'` se manca `label`, `'text'` se `label` è presente.
 
+### `color`
+
+| Valore | Sorgente colore |
+|---|---|
+| `'primary'` | Token Material `--color-primary` / `--color-on-primary` |
+| `'secondary'` | Token Material `--color-secondary` / `--color-on-secondary` |
+| `'tertiary'` | Token Material `--color-tertiary` / `--color-on-tertiary` *(default)* |
+| `'error'` | Token Material `--color-error` / `--color-on-error` |
+| `'success'` | Tailwind `green-600` / `white` |
+| `'info'` | Tailwind `sky-600` / `white` |
+| `'warn'` | Tailwind `amber-500` / `black` |
+
+I colori Material si adattano automaticamente al tema attivo (`gpa`, `cobalt`, `forest`). I colori semantici sono fissi.
+
 ### `position`
 
 | Valore | Rendering |
@@ -168,15 +183,15 @@ protected readonly actions: FormShellAction[] = [
   { icon: 'attachment', tooltip: 'Allega file', onClick: () => this.openAttach() },
   // Azione inline text
   { label: 'Annulla', variant: 'text', onClick: () => this.goBack() },
-  // Azione inline filled (submit)
+  // Azione inline filled con colore primario (submit)
   {
-    label: 'Salva', icon: 'save', variant: 'filled',
+    label: 'Salva', icon: 'save', variant: 'filled', color: 'primary',
     disabled: () => someSignal(),
     onClick: () => this.formModel.submit(() => this.save()),
   },
-  // Azione su riga dedicata
+  // Azione su riga dedicata con colore error
   {
-    label: 'Elimina', icon: 'delete', variant: 'text', position: 'footer',
+    label: 'Elimina', icon: 'delete', variant: 'text', color: 'error', position: 'footer',
     onClick: () => this.delete(),
   },
   // Azione visibile solo in edit mode (signal-based)
