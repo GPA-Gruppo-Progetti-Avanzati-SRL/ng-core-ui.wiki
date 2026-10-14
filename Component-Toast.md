@@ -1,6 +1,6 @@
 # Toast (`core-toast`)
 
-> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+> Allineata al commit [`320c506`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/320c506ef9c96c1c4e9cd7e79c868f7b4498ee03) di ng-core-ui.
 
 Notifiche non bloccanti mostrate in alto, centrate orizzontalmente. Scompaiono automaticamente dopo un timeout. Colori semantici fissi indipendenti dal tema attivo. Il contenitore usa la Popover API (top layer), quindi resta visibile anche sopra i dialog Material.
 

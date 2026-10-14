@@ -1,6 +1,6 @@
 # Alert (`AlertService`)
 
-> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+> Allineata al commit [`320c506`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/320c506ef9c96c1c4e9cd7e79c868f7b4498ee03) di ng-core-ui.
 
 Dialog modale informativo con un solo bottone di chiusura, basato su **`MatDialog`**. `alert(options)` restituisce una `Promise<void>` che si risolve quando l'utente chiude il dialog (bottone, **Esc** o backdrop). Utile per mostrare errori, avvisi o messaggi che richiedono attenzione prima di procedere.
 

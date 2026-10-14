@@ -1,6 +1,6 @@
 # Installazione e setup
 
-> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+> Allineata al commit [`320c506`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/320c506ef9c96c1c4e9cd7e79c868f7b4498ee03) di ng-core-ui.
 
 ## Prerequisiti
 
@@ -234,8 +234,8 @@ Lo schematic `ng-update` esegue automaticamente:
 | Aggiorna `tailwindcss` / `@tailwindcss/postcss` / `typescript` | Versione esatta richiesta dalla lib |
 | Lancia `npm install` | Installazione automatica delle nuove versioni |
 
-Le versioni target sono definite nel campo `ng-add.targetVersions` del `package.json` della libreria e aggiornate ad ogni release (alla 0.1.10: Angular/Material `22.0.1`, Tailwind `4.3.0`, TypeScript `6.0.3`).
+Le versioni target sono definite nel campo `ng-add.targetVersions` del `package.json` della libreria e aggiornate ad ogni release (alla 0.2.0: Angular/Material `22.2.2`, Tailwind `4.3.3`, TypeScript `6.0.3`; Angular 22.2 non supporta ancora TypeScript 7).
 
 > Se si aggiorna manualmente tramite `npm install`, le dipendenze Angular nell'app potrebbero rimanere disallineate. Preferire sempre `ng update` per garantire la coerenza delle versioni.
 >
-> Passando dalla 0.1.10 alle modifiche `[Unreleased]`, verificare i breaking: `<core-confirm />`/`<core-alert />` da rimuovere dai template, `FormModel.submit()` che ritorna `Promise<boolean>`, `rowKey` per la selezione con loader server-side, output `dismiss` dell'app-switcher, selettori `core-*` dei layout, `File[]` per `FileInputField` multiplo, azioni Topbar basate su signal.
+> Passando dalla 0.1.x alla 0.2.0, verificare i breaking: `<core-confirm />`/`<core-alert />` da rimuovere dai template, `FormModel.submit()` che ritorna `Promise<boolean>`, `rowKey` per la selezione con loader server-side, output `dismiss` dell'app-switcher, selettori `core-*` dei layout, `File[]` per `FileInputField` multiplo, azioni Topbar basate su signal.

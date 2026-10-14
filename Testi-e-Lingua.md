@@ -1,6 +1,6 @@
 # Testi e lingua
 
-> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+> Allineata al commit [`320c506`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/320c506ef9c96c1c4e9cd7e79c868f7b4498ee03) di ng-core-ui.
 
 Tutti i testi mostrati dalla libreria (titolo del browser, pagine di errore/404/403, layout, confirm/alert, toast, card, topbar, datatable, field, KV picker, paginator) vengono da un **dizionario** scelto in base a `environment.language`. Non ci sono più stringhe fisse nei template.
 
@@ -22,7 +22,7 @@ Tutti i testi mostrati dalla libreria (titolo del browser, pagine di errore/404/
 
 La stessa `language` imposta anche il locale del `DateAdapter` (`DateAdapter.setLocale`), quindi l'ordine giorno/mese/anno con cui `GpaDateAdapter` interpreta le date digitate, e i testi del paginator (`GpaPaginatorIntl`). Vedi → [Configurazione ambiente](Configuration#date--gpadateadapter).
 
-> **Testi cambiati rispetto alla 0.1.10:** 404 e 403 sono in italiano ("Pagina non trovata", "Accesso negato"), "Logout" è diventato "Esci"; con `language: 'en'` tutti i testi sono in inglese.
+> **Testi cambiati rispetto alla 0.1.x (cambiati nella 0.2.0):** 404 e 403 sono in italiano ("Pagina non trovata", "Accesso negato"), "Logout" è diventato "Esci"; con `language: 'en'` tutti i testi sono in inglese.
 
 ---
 

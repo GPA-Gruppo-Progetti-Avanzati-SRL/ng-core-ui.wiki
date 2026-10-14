@@ -1,12 +1,12 @@
 # ng-core-ui
 
-> Documentazione allineata a ng-core-ui **0.1.10 + [Unreleased]**, commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) (2026-10-14).
+> Documentazione allineata a ng-core-ui **0.2.0**, commit [`320c506`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/320c506ef9c96c1c4e9cd7e79c868f7b4498ee03) (2026-10-14).
 
 Libreria UI condivisa per le applicazioni GPA (Gruppo Progetti Avanzati). Fornisce layout, componenti, gestione token/ambiente, routing pre-configurato, temi Angular Material 3 e utilità Tailwind CSS v4.
 
 - **Pacchetto:** `@gpa-gruppo-progetti-avanzati-srl/ng-core-ui`
-- **Versione:** 0.1.10 (+ modifiche `[Unreleased]`)
-- **Angular:** 22.x · **Material:** 22.x · **Tailwind:** 4.x · **TypeScript:** 6.x
+- **Versione:** 0.2.0
+- **Angular:** 22.2 · **Material:** 22.2 · **Tailwind:** 4.3 · **TypeScript:** 6.0
 - **Peer dependencies:** `@angular/core`, `common`, `forms`, `router`, `platform-browser`, `material`, `cdk` `^22.0.0` e `rxjs ^7.8.0` (obbligatorie); `tailwindcss` e `@tailwindcss/postcss` `^4` (opzionali)
 
 > **App su Angular 21 o precedente:** aggiornare prima Angular (`ng update @angular/core @angular/cli`) e poi eseguire `ng add`; in alternativa installare con `--legacy-peer-deps` e lasciare che `ng add` allinei le versioni.
