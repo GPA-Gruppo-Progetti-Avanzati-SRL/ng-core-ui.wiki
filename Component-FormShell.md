@@ -1,5 +1,7 @@
 # FormShell (`core-form-shell`)
 
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+
 Sistema dichiarativo per form basato su **Angular Signal Forms** (`@angular/forms/signals`). Si dichiara il modello, i validatori e il layout UI in un unico `FormModel` — la shell gestisce la griglia responsive, la validazione e le azioni.
 
 ---
@@ -9,6 +11,7 @@ Sistema dichiarativo per form basato su **Angular Signal Forms** (`@angular/form
 ```typescript
 import {
   FormShellComponent,
+  FormShellAction,
   FormModel,
   TextInputFieldComponent,
   ComboboxFieldComponent,
@@ -39,6 +42,7 @@ export class PersonaEditComponent {
   protected readonly actions: FormShellAction[] = [
     {
       label: 'Salva', icon: 'save', variant: 'filled',
+      disabled: () => this.formModel.submitting(),
       onClick: () => this.formModel.submit(() => this.save()),
     },
     {
@@ -47,9 +51,9 @@ export class PersonaEditComponent {
     },
   ];
 
-  private save(): void {
+  private async save(): Promise<void> {
     const values = this.formModel.model(); // { nome: 'Mario', cognome: 'Rossi', categoria: 'A' }
-    console.log(values);
+    await firstValueFrom(this.service.save(values));
   }
 
   private goBack(): void { /* navigate away */ }
@@ -80,6 +84,8 @@ new FormModel<T>(
 
 Il terzo argomento è una **factory function** che riceve il `FieldTree<T>` tipizzato e restituisce la definizione UI dei campi. Grazie alla tipizzazione su `T`, TypeScript cattura a compile time qualsiasi typo nei nomi dei campi.
 
+> `FormModel` usa `form()` di `@angular/forms/signals`, che richiede un contesto di iniezione: crearlo come field initializer o nel costruttore del componente.
+
 ### Accesso ai valori
 
 ```typescript
@@ -94,12 +100,46 @@ readonly preview = computed(() =>
 
 ### Metodi di utility
 
-| Metodo | Descrizione |
+| Membro | Descrizione |
 |---|---|
-| `submit(action: () => void)` | Marca tutti i campi come touched, verifica `invalid()`, esegue `action()` solo se valido |
-| `markAllAsTouched()` | Marca tutti i campi come touched (forza la visualizzazione degli errori) |
+| `submit(action: () => unknown): Promise<boolean>` | Valida e, se valido, esegue `action` (vedi sotto). Ritorna `true` se l'azione è stata eseguita senza errori |
+| `submitting` | `Signal<boolean>` — `true` mentre l'azione di `submit()` è in corso (utile per disabilitare il bottone) |
+| `markAllAsTouched()` | Marca touched **l'intero albero** (anche campi annidati e array, non solo quelli del layout) |
 | `reset(value?: T)` | Resetta lo stato touched/dirty di tutti i campi; opzionalmente aggiorna il valore |
 | `invalid` | `Signal<boolean>` — `true` se almeno un campo è invalido |
+| `model` | `WritableSignal<T>` — valori correnti |
+| `ft` | `FieldTree<T>` — accesso tipizzato ai singoli campi |
+| `fields` | `FormFieldDef<T>[]` — layout calcolato dalla factory |
+
+### `submit()` in dettaglio
+
+`submit()` è basato su `submit()` di `@angular/forms/signals`:
+
+- marca touched tutto l'albero, così gli errori diventano visibili;
+- **non parte** se il form è invalido **o ha validatori asincroni ancora `pending`**;
+- **ignora il doppio click**: mentre un'azione è in corso un secondo `submit()` ritorna subito `false`, niente doppio POST;
+- `action` può essere **asincrona**: `submitting()` resta `true` finché la `Promise` non si chiude;
+- se `action` ritorna errori di validazione (`{ kind, message, fieldTree? }` o un array), vengono applicati ai campi come **errori server**.
+
+```typescript
+onClick: async () => {
+  const ok = await this.formModel.submit(async () => {
+    try {
+      await firstValueFrom(this.service.save(this.formModel.model()));
+    } catch (e) {
+      if (isConflict(e)) {
+        // errore mostrato sotto il campo "codice"
+        return { kind: 'server', message: 'Codice già esistente', fieldTree: this.formModel.ft.codice };
+      }
+      throw e;
+    }
+    return undefined;
+  });
+  if (ok) this.toast.success('Salvato');
+}
+```
+
+> **Breaking:** `submit()` ritorna `Promise<boolean>` (prima `void`) e non esegue l'azione se ci sono validatori asincroni in corso.
 
 ### Edit mode (valori iniziali)
 
@@ -135,7 +175,7 @@ export interface FormShellAction {
   icon?:     string;           // nome icona Material
   label?:    string;           // testo bottone
   tooltip?:  string;           // tooltip al hover
-  variant?:  'icon' | 'text' | 'filled'; // stile (default: 'icon' se no label, 'text' se label)
+  variant?:  'icon' | 'text' | 'filled'; // stile (default: 'icon' inline, 'filled' footer)
   color?:    ButtonColor;      // colore del bottone (default: 'tertiary')
   position?: 'inline' | 'footer';        // posizione (default: 'inline')
   onClick:   () => void;
@@ -152,7 +192,7 @@ export interface FormShellAction {
 | `'text'` | `mat-button` (testo, sfondo vuoto) | Azioni secondarie con label |
 | `'filled'` | `mat-flat-button` (sfondo pieno) | Azione principale (submit) |
 
-> Se `variant` è omesso: `'icon'` se manca `label`, `'text'` se `label` è presente.
+> Se `variant` è omesso il default dipende dalla posizione: `'icon'` per le azioni `inline`, `'filled'` per quelle `footer`. Per un'azione inline con etichetta indicare quindi `variant: 'text'` o `'filled'`.
 
 ### `color`
 
@@ -172,8 +212,10 @@ I colori Material si adattano automaticamente al tema attivo (`gpa`, `cobalt`, `
 
 | Valore | Rendering |
 |---|---|
-| `'inline'` | Stessa riga in fondo alla griglia (default) |
-| `'footer'` | Riga dedicata sotto la riga inline |
+| `'inline'` | Colonna a destra dei campi su schermi medi e grandi; sotto i campi su mobile/tablet (default) |
+| `'footer'` | Riga dedicata sotto la griglia, allineata a destra |
+
+`visible` e `disabled` sono funzioni rivalutate in un `computed`: basarle su signal (es. `() => this.formModel.submitting()`).
 
 ### Esempio con azioni miste
 
@@ -225,7 +267,7 @@ new FormModel(
 )
 ```
 
-Gli errori vengono mostrati nei campi solo dopo che sono stati toccati. `formModel.submit(action)` chiama `markAllAsTouched()` automaticamente prima di validare.
+Gli errori vengono mostrati nei campi solo dopo che sono stati toccati. `formModel.submit(action)` marca touched l'intero albero automaticamente prima di validare.
 
 ---
 
@@ -283,6 +325,10 @@ new FormModel(
 
 Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappato automaticamente.
 
+Riduzione automatica delle colonne per breakpoint: **XSmall → 1**, **Small → min(2, columns)**, **Medium+ → columns**.
+
+L'ordine visivo e di tabulazione coincide sempre con l'ordine dei campi nel layout (la shell non usa più `direction: rtl`). Con azioni inline e una sola riga incompleta, i campi vengono allineati a destra (vicino ai bottoni) con un **offset** sulla prima colonna, senza invertirne l'ordine.
+
 ---
 
 ## Field component built-in
@@ -311,7 +357,7 @@ Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappat
 
 | Input extra | Default | |
 |---|---|---|
-| `rows` | `3` | Numero righe visibili |
+| `rows` | `2` | Numero righe visibili |
 
 ---
 
@@ -330,7 +376,9 @@ Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappat
 
 | Input extra | Tipo | |
 |---|---|---|
-| `options` | `ComboboxOption[]` | Array di `{ value, label }` |
+| `options` | `KVOption[] \| Signal<KVOption[]>` | Array (o signal) di `{ value, label }` |
+
+Con il campo `readonly` (da schema) il pannello non si apre ma il campo mantiene l'aspetto normale. Le opzioni da un endpoint GPA `KVProperty[]` si caricano con `loadKVOptions(url)` → vedi [KV Picker](Component-KvPicker#opzioni-per-combobox--loadkvoptions).
 
 ---
 
@@ -340,7 +388,7 @@ Ogni campo occupa `span` colonne (default `1`). Se `span > columns` viene cappat
 { field: ft.nascita, label: 'Data di nascita', component: DatepickerFieldComponent }
 ```
 
-Nessun input extra. Il valore nel modello è un oggetto `Date`.
+Nessun input extra. Il valore nel modello è un oggetto `Date`, creato da `GpaDateAdapter` alle **12:00 locali**; il testo digitato è letto nell'ordine del locale (`it`: gg/mm/aaaa) e le date inesistenti sono invalide. Per il backend usare `toIsoDate(date)` → `'YYYY-MM-DD'`. Con `readonly`/`disabled` il toggle del calendario è nascosto. Vedi → [Configurazione ambiente](Configuration#date--gpadateadapter).
 
 ---
 
@@ -377,6 +425,8 @@ onClick: () => this.formModel.submit(() => {
 })
 ```
 
+Il componente viene mostrato dentro `LookupPickerDialogComponent`, che aggiunge intestazione con titolo e bottone di chiusura. Una conferma con `id` vuoto (`null` o `[]`) imposta il campo a `null`, così `required` resta valido come controllo. Con `readonly`/`disabled` i bottoni di apertura e rimozione sono nascosti.
+
 **Contratto del dialog:**
 
 ```typescript
@@ -397,10 +447,89 @@ export class PersonaPickerDialog {
 
 | Input extra | Tipo | |
 |---|---|---|
-| `dialogConfig.component` | `Type<any>` | Dialog da aprire **(obbligatorio)** |
-| `dialogConfig.data` | `Record<string, any>?` | Dati passati via `MAT_DIALOG_DATA` |
+| `dialogConfig.component` | `Type<any>` | Componente da mostrare nel dialog **(obbligatorio)** |
+| `dialogConfig.title` | `string?` | Titolo del dialog (default dizionario `picker.title`, it: `'Seleziona'`) |
+| `dialogConfig.data` | `Record<string, any>?` | Dati passati via `MAT_DIALOG_DATA`, con in più `initialIds` (id della selezione corrente) |
 | `dialogConfig.width` | `string?` | Larghezza dialog (default: `'600px'`) |
 | `dialogConfig.maxWidth` | `string?` | Larghezza massima (default: `'95vw'`) |
+
+---
+
+### `RadioButtonListFieldComponent`
+
+```typescript
+{ field: ft.sesso, label: 'Sesso', component: RadioButtonListFieldComponent,
+  inputs: { options: [{ value: 'M', label: 'Maschio' }, { value: 'F', label: 'Femmina' }], inline: true } }
+```
+
+| Input extra | Tipo | Default | |
+|---|---|---|---|
+| `options` | `KVOption[] \| Signal<KVOption[]>` | `[]` | Opzioni |
+| `inline` | `boolean` | `false` | Opzioni affiancate (da md in su) invece che in colonna |
+
+Il gruppo ha `aria-labelledby` sull'etichetta.
+
+---
+
+### `CheckboxListFieldComponent`
+
+Il valore del campo è un **array** dei `value` selezionati.
+
+```typescript
+{ field: ft.interessi, label: 'Interessi', component: CheckboxListFieldComponent,
+  inputs: { options: INTERESSI, inline: true } }
+```
+
+| Input extra | Tipo | Default | |
+|---|---|---|---|
+| `options` | `KVOption[] \| Signal<KVOption[]>` | `[]` | Opzioni |
+| `inline` | `boolean` | `false` | Opzioni affiancate |
+
+Rispetta `disabled` e `readonly` dichiarati nello schema (le checkbox non sono modificabili). Il gruppo ha `aria-labelledby` sull'etichetta.
+
+---
+
+### `FileInputFieldComponent`
+
+```typescript
+import { FileInputFieldComponent, mimeTypeValidator, maxFileSizeValidator } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+import { required, validate } from '@angular/forms/signals';
+
+new FormModel(
+  { documento: null as File | null, allegati: [] as File[] },
+  p => {
+    required(p.documento, { message: 'Allegare il documento' });
+    validate(p.documento, mimeTypeValidator({ allowedTypes: ['application/pdf', 'image/*', '.p7m'] }));
+    validate(p.allegati,  maxFileSizeValidator({ maxBytes: 5 * 1024 * 1024 }));
+  },
+  ft => [
+    { field: ft.documento, label: 'Documento', component: FileInputFieldComponent,
+      inputs: { acceptedMimeTypes: ['application/pdf', 'image/*', '.p7m'] } },
+    { field: ft.allegati,  label: 'Allegati',  component: FileInputFieldComponent,
+      inputs: { multiple: true } },
+  ],
+)
+```
+
+| Input extra | Tipo | Default | |
+|---|---|---|---|
+| `multiple` | `boolean` | `false` | Con `true` il valore è `File[]` con **tutti** i file selezionati (vuoto = `[]`); altrimenti `File \| null` |
+| `acceptedMimeTypes` | `string[]` | `[]` | Valore dell'attributo `accept` del selettore file (filtro del browser, non è una validazione) |
+| `showAsRequired` | `boolean` | `false` | Mostra l'asterisco anche senza `required` nello schema |
+| `valuePlaceHolder` | `string` | dizionario `field.noFile` (it: `'Nessun file selezionato'`) | Testo quando non c'è un file |
+
+Supporta il drag & drop; con più di 3 file mostra "n file selezionati".
+
+> **Breaking:** con `multiple: true` il valore è `File[]` (prima veniva tenuto solo il primo file).
+
+#### Validatori file
+
+| Validatore | Opzioni | Errore (`kind`) | Messaggio di default |
+|---|---|---|---|
+| `mimeTypeValidator` | `{ allowedTypes: string[], message? }` — MIME esatto (`application/pdf`), wildcard (`image/*`) o estensione (`.pdf`), senza distinzione maiuscole/minuscole | `mimeType` | `Tipologia file non accettata` |
+| `maxFileSizeValidator` | `{ maxBytes: number, message? }` — dimensione massima di **ciascun** file | `maxFileSize` | `File troppo grande (massimo 5 MB)` |
+
+Entrambi funzionano su valore singolo e multiplo; un campo vuoto è valido (per l'obbligatorietà usare `required`). Alcuni browser/OS lasciano `file.type` vuoto (es. `.msg`, `.p7m`, certi `.csv` su Windows): in quel caso `mimeTypeValidator` decide solo in base alle estensioni elencate. È esportato anche l'helper `isFileTypeAllowed(file, allowedTypes)`.
 
 ---
 
@@ -418,7 +547,7 @@ Qualsiasi componente che implementa il contratto `CoreFieldComponent` può esser
       [formField]="formField()"
     />
     @if (formField()().touched() && formField()().errors().length) {
-      <p class="text-red-500 text-xs">{{ formField()().errors()[0]?.message }}</p>
+      <p class="ui:text-error ui:text-xs">{{ formField()().errors()[0]?.message }}</p>
     }
   `
 })

@@ -1,15 +1,17 @@
-# Confirm (`core-confirm`)
+# Confirm (`ConfirmService`)
 
-Dialog modale di conferma. Restituisce una `Promise<boolean>`: `true` se l'utente conferma, `false` se annulla o chiude il backdrop.
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
 
-> `<core-confirm />` è già incluso in `MainLayoutComponent`. Non è necessario aggiungerlo nelle singole pagine.
+Dialog modale di conferma basato su **`MatDialog`**. `confirm(options)` restituisce una `Promise<boolean>`: `true` se l'utente conferma, `false` se annulla, preme **Esc** o clicca sul backdrop.
+
+> **Nessun tag da aggiungere.** Il dialog è aperto da `MatDialog`, quindi funziona in ogni layout (Full, Right, Simple o anche senza layout). `<core-confirm />` **non va messo** nei template: `ConfirmComponent` è solo il contenuto del dialog. Se presente da versioni precedenti, rimuoverlo.
 
 ---
 
 ## Utilizzo
 
 ```typescript
-import { ConfirmService } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+import { ConfirmService, ToastService } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
 
 @Component({ ... })
 export class MyComponent {
@@ -37,24 +39,53 @@ export class MyComponent {
 
 ## API — `ConfirmService`
 
-### `confirm(options): Promise<boolean>`
+### `confirm(options: ConfirmOptions): Promise<boolean>`
 
 | Opzione | Tipo | Default | Descrizione |
 |---------|------|---------|-------------|
 | `message` | `string` | — | Testo del messaggio **(obbligatorio)** |
-| `title` | `string` | `'Conferma'` | Titolo del dialog |
-| `confirmLabel` | `string` | `'Conferma'` | Etichetta bottone di conferma |
-| `cancelLabel` | `string` | `'Annulla'` | Etichetta bottone di annullamento |
+| `isHtml` | `boolean` | `false` | Se `true`, `message` è reso come HTML sanitizzato (vedi sotto) |
+| `title` | `string` | dizionario `confirm.title` (it: `'Conferma'`) | Titolo del dialog |
+| `confirmLabel` | `string` | dizionario `confirm.confirm` (it: `'Conferma'`) | Etichetta bottone di conferma |
+| `cancelLabel` | `string` | dizionario `confirm.cancel` (it: `'Annulla'`) | Etichetta bottone di annullamento |
 | `type` | `'default' \| 'danger'` | `'default'` | `'danger'` colora il bottone di conferma in rosso |
+
+I default delle etichette seguono la lingua (`environment.language`). Vedi → [Testi e lingua](Testi-e-Lingua).
+
+> **Breaking:** `ConfirmService.state` e `respond()` non esistono più.
 
 ---
 
 ## Tipi
 
-| `type` | Colore bottone conferma | Uso tipico |
-|--------|------------------------|------------|
-| `'default'` | Colore primario del tema | Salvataggi, aggiornamenti |
-| `'danger'` | Rosso (`#fee2e2` / `#7f1d1d`) | Eliminazioni, operazioni irreversibili |
+| `type` | Colore bottone conferma | Focus iniziale | Uso tipico |
+|--------|------------------------|----------------|------------|
+| `'default'` | Colore filled del tema | **Conferma** | Salvataggi, aggiornamenti |
+| `'danger'` | Rosso (`--mat-sys-error` / `--mat-sys-on-error`) | **Annulla** (azione sicura) | Eliminazioni, operazioni irreversibili |
+
+---
+
+## Accessibilità e comportamento
+
+- `role="dialog"` con `aria-labelledby` sul titolo, focus trap, ripristino del focus alla chiusura (nativi di `MatDialog`)
+- **Esc** e click sul backdrop risolvono `false`
+- Più richieste si **impilano**: ogni `confirm()` apre il proprio dialog e risolve la propria `Promise` (prima la seconda sovrascriveva la prima, che non si risolveva mai)
+- Larghezza `24rem`, `maxWidth: 95vw`, pannello con classi `ui core-dialog`
+
+---
+
+## Messaggio HTML — `isHtml`
+
+```typescript
+const ok = await this.confirm.confirm({
+  title:   'Elimina pratica',
+  message: 'Stai per eliminare la pratica <b>2026/0042</b>.<br>L\'operazione è <i>irreversibile</i>.',
+  isHtml:  true,
+  type:    'danger',
+});
+```
+
+Con `isHtml: true` il messaggio passa dalla **sanitizzazione standard di Angular** (`[innerHTML]`, nessun bypass): la formattazione resta (`<b>`, `<i>`, `<br>`, liste, `<a>`), mentre `<script>`, handler `on*` e attributi `style` vengono rimossi. Senza `isHtml` il markup è mostrato come testo.
 
 ---
 
@@ -105,24 +136,8 @@ async archiviaOrdine(ordine: Ordine) {
 
 ---
 
-## Aggiunta manuale (layout custom)
-
-```typescript
-import { ConfirmComponent } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
-
-@Component({
-  imports: [ConfirmComponent],
-  template: `
-    <router-outlet />
-    <core-confirm />
-  `
-})
-```
-
----
-
 ## Vedi anche
 
 - → [Alert](Component-Alert) — dialog informativo senza scelta (solo chiusura)
 - → [Toast](Component-Toast) — notifiche non bloccanti
-- → [MainLayout](Layout-Main) — include già `core-confirm`
+- → [FullLayout](Layout-Full) — nessun tag da aggiungere nel layout

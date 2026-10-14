@@ -1,6 +1,12 @@
 # Button — `core-button`
 
-Pulsante standalone basato su Angular Material 3. Supporta tre varianti di stile e sette colori semantici.
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+
+Pulsante standalone (`CoreButtonComponent`) basato su Angular Material 3. Supporta quattro varianti di stile e sette colori semantici.
+
+```typescript
+import { CoreButtonComponent } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+```
 
 ---
 
@@ -32,7 +38,7 @@ Pulsante standalone basato su Angular Material 3. Supporta tre varianti di stile
 | `icon` | `string` | — | Nome dell'icona Material (es. `'save'`, `'delete'`) |
 | `label` | `string` | — | Testo del pulsante |
 | `tooltip` | `string` | `''` | Tooltip Material |
-| `variant` | `'icon' \| 'text' \| 'filled'` | `'filled'` | Stile del pulsante |
+| `variant` | `'icon' \| 'iconfilled' \| 'text' \| 'filled'` | `'filled'` | Stile del pulsante |
 | `color` | `ButtonColor` | `'tertiary'` | Colore del pulsante |
 | `disabled` | `boolean` | `false` | Disabilita il pulsante |
 
@@ -60,21 +66,33 @@ type ButtonColor = 'primary' | 'secondary' | 'tertiary' | 'success' | 'info' | '
 |----------|--------------------|-------------|
 | `filled` | `matButton="filled"` | Pulsante pieno con sfondo colorato |
 | `text` | `matButton="text"` | Solo testo, sfondo trasparente |
-| `icon` | `matIconButton` | Solo icona, 40×40 px, sfondo filled |
+| `icon` | `matIconButton` | Solo icona, 40×40 px, sfondo trasparente |
+| `iconfilled` | `matIconButton` | Solo icona, 44×44 px, sfondo pieno (`bgClass`), angoli arrotondati |
+
+### Esempio `iconfilled`
+
+```html
+<!-- Icona con sfondo primario -->
+<core-button icon="edit" variant="iconfilled" color="primary" />
+
+<!-- Icona con sfondo errore -->
+<core-button icon="delete" variant="iconfilled" color="error" />
+```
 
 ---
 
 ## Utilizzo con FormShell
 
-Nella `FormShellAction`, se `variant` è omesso, il default è `'filled'`. Se `color` è omesso, il default è `'tertiary'`.
+Nella `FormShellAction`, se `variant` è omesso il default dipende dalla posizione: `'icon'` per le azioni `inline` (default), `'filled'` per quelle con `position: 'footer'`. Se `color` è omesso, il default è `'tertiary'`.
 
 ```typescript
 actions: FormShellAction[] = [
   {
     icon: 'save',
     label: 'Salva',
+    variant: 'filled',          // inline: senza variant sarebbe 'icon'
     onClick: () => this.form.submit(() => this.save()),
-    // variant: 'filled', color: 'tertiary' — impliciti
+    // color: 'tertiary' — implicito
   },
   {
     label: 'Annulla',
@@ -89,6 +107,8 @@ actions: FormShellAction[] = [
 
 ## Note tecniche
 
+- Il `<button>` interno ha sempre `type="button"`: dentro un `<form>` non fa submit (prima lo faceva).
+- Il componente non dichiara output: il click si intercetta con `(click)` sull'elemento `core-button` (come fa la FormShell).
 - `ViewEncapsulation.None` — le classi Tailwind sono nell'output globale `components.css`.
 - I colori Material usano i token del **color bridge** (`--color-*` → `--mat-sys-*`), quindi si adattano automaticamente al tema attivo (`gpa`, `cobalt`, `forest`).
 - I colori semantici (`success`, `info`, `warn`) sono classi Tailwind fisse, indipendenti dal tema.

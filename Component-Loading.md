@@ -1,5 +1,7 @@
 # Loading Overlay (`core-loading-overlay`)
 
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+
 Spinner semitrasparente che copre il container padre. Il container deve avere `position: relative`. Gestito da `LoadingService` tramite un contatore: più chiamate concorrenti a `show()` richiedono altrettante `hide()` prima che lo spinner scompaia.
 
 ---
@@ -68,17 +70,18 @@ this.loading.hide(); // count = 0 → spinner nascosto
 
 ## `loadingInterceptor` — attivazione automatica su HTTP
 
-Aggiungere in `app.config.ts` per mostrare lo spinner automaticamente su **tutte** le chiamate HTTP:
+`loadingInterceptor` è **già registrato da `provideGPAUICore()`**: lo spinner si attiva automaticamente su **tutte** le chiamate HTTP, senza configurazione in `app.config.ts`.
+
+L'interceptor chiama `show()` all'inizio della request e `hide()` al completamento (sia successo che errore), usando `finalize()` di RxJS. Per escludere una richiesta (polling, autocomplete) usare `SKIP_LOADING`:
 
 ```typescript
-import { loadingInterceptor, contextInterceptor } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
+import { HttpContext } from '@angular/common/http';
+import { SKIP_LOADING } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
 
-provideHttpClient(
-  withInterceptors([contextInterceptor, loadingInterceptor])
-)
+this.http.get('/api/stato', { context: new HttpContext().set(SKIP_LOADING, true) });
 ```
 
-L'interceptor chiama `show()` all'inizio della request e `hide()` al completamento (sia successo che errore), usando `finalize()` di RxJS.
+> I layout della libreria usano `<core-loading-overlay />` durante il bootstrap (`layoutState() === 'loading'`). Nelle pagine va posizionato dove serve, dentro un contenitore `relative`: il componente si mostra da solo quando `isLoading()` è `true`.
 
 ---
 
@@ -121,8 +124,13 @@ async salva() {
 
 ### Con `isLoading` signal globale
 
+`<core-loading-overlay />` legge già `LoadingService.isLoading()`: non serve avvolgerlo in un `@if`.
+
 ```html
-<core-loading-overlay *ngIf="loading.isLoading()" />
+<div class="ui:relative">
+  <core-loading-overlay />
+  <!-- contenuto -->
+</div>
 ```
 
 ---

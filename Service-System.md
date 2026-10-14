@@ -1,23 +1,37 @@
 # SystemService
 
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+
 Servizio singleton (`providedIn: 'root'`) che gestisce il bootstrap dell'applicazione e mantiene lo stato globale tramite Angular signals. È il punto centrale di accesso alle informazioni sull'utente autenticato, sui permessi e sull'ambiente.
 
 ---
 
 ## Bootstrap
 
-Il bootstrap parte **automaticamente** nel costruttore di `SystemService`, tramite `queueMicrotask` (differito di un tick per evitare la dipendenza circolare `SystemService → HttpClient → contextInterceptor → SystemService`).
+Il bootstrap **non parte più dal costruttore** di `SystemService`: lo avvia `provideGPAUICore()` con un environment initializer **non bloccante** (il render prosegue e i layout mostrano lo spinner). Iniettare `SystemService` in un test non fa quindi partire chiamate HTTP.
 
-I layout e le pagine non avviano il bootstrap — lo leggono già avviato tramite `layoutState`. Il `MenuGuard` lo attende con `await system.bootstrap()`.
+> **Breaking:** senza `provideGPAUICore()` (già aggiunto da `ng add`) il bootstrap non parte; in quel caso va chiamato esplicitamente `system.bootstrap()`.
+
+I layout e le pagine non avviano il bootstrap — leggono lo stato tramite `layoutState`. Il `MenuGuard` ne attende la `Promise` con `await system.bootstrap()`.
 
 La sequenza è:
 1. `GET {environmentUrl}` → popola `environment`
-2. `GET {tokenUrl}` (con header `AppId: {appId}`) → popola `whoami`, `paths`, `apps`, `sites`
+2. `GET {tokenUrl}` (con header `AppId: {appId}`, risposta testuale; decodificata se `encryptToken: true`) → popola `whoami`, `paths`, `apps` e i contesti
 3. `menuTree` è un `computed` derivato da `paths` — si aggiorna automaticamente
+
+Ogni chiamata ha un **timeout** configurabile con `provideGPAUICore({ bootstrapTimeoutMs })` (default 30 000 ms): un backend che non risponde porta all'errore invece di uno spinner infinito.
 
 ### Deduplicazione e failure
 
-Chiamate concorrenti riusano la stessa `Promise` (`bootstrapPromise`). In caso di **errore**, la promise rifiutata viene mantenuta in cache — nessun retry automatico. L'errore è visibile tramite `layoutState() === 'error'`.
+Chiamate concorrenti riusano la stessa `Promise` (`bootstrapPromise`); se i dati sono già caricati `bootstrap()` ritorna subito. In caso di **errore** la promise rifiutata resta in cache — nessun retry automatico — e `layoutState()` diventa `'error'`: il layout mostra `<core-error-page />` con il bottone **Riprova**, che ricarica la pagina allo stesso URL (il guard non reindirizza più a `/error`, quindi l'URL richiesto è conservato).
+
+### Effetti
+
+| Effetto | Cosa fa |
+|---------|---------|
+| Tema | `StyleManagerService.setTheme(environment().theme)` a ogni cambio di ambiente |
+| Titolo del browser | `loading` → testo `browserTitle.loading` (it: `Caricamento...`), `error` → `browserTitle.error` (it: `Errore`), `ready` → `environment().appTitle` |
+| Locale date | `DateAdapter.setLocale(environment().language ?? 'it')` |
 
 ---
 
@@ -27,13 +41,27 @@ Chiamate concorrenti riusano la stessa `Promise` (`bootstrapPromise`). In caso d
 |--------|------|------|-------------|
 | `whoami` | `{ user, roles, capabilities } \| null` | signal | Utente autenticato |
 | `paths` | `PathNode[] \| null` | signal | Tutti i path consentiti dal token |
-| `menuTree` | `PathNode[] \| null` | computed | Nodi con `menu: true`, ordinati per `order` |
-| `apps` | `App[] \| null` | signal | Applicazioni disponibili nell'app-switcher |
-| `sites` | `Site[] \| null` | signal | Siti disponibili |
+| `menuTree` | `PathNode[] \| null` | computed | Nodi con `menu: true`, ordinati per `order` (poi per `id`) |
+| `apps` | `App[] \| null` | signal | Applicazioni disponibili nell'app-switcher (ordinate) |
 | `environment` | `Environment \| null` | signal | Configurazione runtime |
 | `environmentProperties` | `Record<string, unknown>` | computed | Da `environment().properties` |
 | `layoutState` | `'loading' \| 'ready' \| 'error'` | computed | Stato del ciclo di vita del bootstrap |
 | `allowedEndpoints` | `Set<string>` | computed | Endpoint normalizzati da `paths` |
+| `currentPageTitle` | `string` | computed | Titolo della toolbar: override → `appTopBarTitle` → `appDescription` → `'Enterprise App'` |
+
+### `PathNode`
+
+```typescript
+interface PathNode {
+  id: string;
+  name?: string;          // etichetta del menu
+  description?: string;
+  icon?: string;
+  endpoint?: string | null;
+  order?: number;
+  menu?: boolean;
+}
+```
 
 ---
 
@@ -41,10 +69,11 @@ Chiamate concorrenti riusano la stessa `Promise` (`bootstrapPromise`). In caso d
 
 ### `canDo(action)`
 
-Verifica se l'utente ha una specifica capability:
+Verifica se l'utente ha una specifica capability. Accetta un `CoreAction` o l'id stringa, confrontato **esattamente** con `whoami().capabilities`:
 
 ```typescript
-const puoEliminare = this.system.canDo('delete');
+const puoEliminare = this.system.canDo('cap:my-app:action:delete');
+const puoCreare    = this.system.canDo(ACTION_CREATE);   // CoreAction
 ```
 
 ### `getEnvironmentProperty(key)`
@@ -53,9 +82,32 @@ const puoEliminare = this.system.canDo('delete');
 const apiBase = this.system.getEnvironmentProperty('apiBaseUrl') as string;
 ```
 
+### `setCurrentPageTitle(title?)` / `resetCurrentPageTitle()`
+
+Sovrascrive (o ripristina) il titolo mostrato nella toolbar dei layout:
+
+```typescript
+this.system.setCurrentPageTitle(`Pratica ${pratica.numero}`);
+// ...
+this.system.resetCurrentPageTitle();
+```
+
+### `getContextByType(contextType)` / `getContext(contextType, id)`
+
+Ritornano `Signal` sui contesti ricevuti dal token (`contexts`), filtrati per `contextType` (ed eventualmente `id`):
+
+```typescript
+readonly siti = this.system.getContextByType('site');            // Signal<Context[]>
+readonly sito = this.system.getContext('site', 'roma');          // Signal<Context | undefined>
+```
+
 ### `normalizePath(path)`
 
-Normalizza un path (rimuove trailing slash, aggiunge leading slash).
+Normalizza un path (rimuove trailing slash, aggiunge leading slash, ignora query string).
+
+### `bootstrap()`, `loadEnvironment()`, `loadToken()`
+
+Pubblici ma normalmente non vanno chiamati: `bootstrap()` è avviato da `provideGPAUICore()`.
 
 ---
 
@@ -67,7 +119,7 @@ export class MyComponent {
   readonly system = inject(SystemService);
 
   readonly utente = this.system.whoami;
-  readonly canCreate = computed(() => this.system.canDo('create'));
+  readonly canCreate = computed(() => this.system.canDo(ACTION_CREATE));
   readonly apiBase = computed(() =>
     this.system.getEnvironmentProperty('apiBaseUrl') as string
   );
@@ -86,6 +138,7 @@ export class MyComponent {
 
 ## Vedi anche
 
-- → [Configurazione ambiente](Configuration) — struttura di `environment.json`
+- → [Configurazione ambiente](Configuration) — struttura di `environment.json`, `provideGPAUICore()`
+- → [Testi e lingua](Testi-e-Lingua) — dizionario e `environment.language`
 - → [Routing e permessi](Routing) — `MenuGuard`, capability e rotte
 - → [MenuGuard](Service-MenuGuard)

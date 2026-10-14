@@ -1,5 +1,7 @@
 # DataTable (`core-datatable`)
 
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+
 Tabella generica con paginazione e ordinamento. Supporta tre modalità di caricamento:
 
 | Modalità | Come si usa | Quando usarla |
@@ -8,7 +10,14 @@ Tabella generica con paginazione e ordinamento. Supporta tre modalità di carica
 | **In-memory** | `[load]="createInMemoryLoader(...)"` | Fetch HTTP unico, poi filtro/sort/pagina lato client |
 | **Server-side** | `[load]="createPagedLoader(...)"` | Dataset grandi, filtri/sort delegati al backend |
 
-La tabella mostra esattamente le righe restituite, senza righe placeholder di riempimento. In caso di errore HTTP viene mostrato un banner di errore inline al posto della tabella e del paginator. Durante il caricamento le righe e i bottoni azione sono nascosti, lasciando visibile solo lo spinner.
+La tabella mostra esattamente le righe restituite, senza righe placeholder di riempimento, e segue il tema (sfondo `bg-surface`, niente più `bg-white` fisso su celle e colonna azioni).
+
+| Stato | Visualizzazione |
+|-------|-----------------|
+| Primo caricamento (nessuna riga) | Spinner al posto del corpo tabella |
+| Ricaricamento (righe già presenti) | Spinner semitrasparente sopra le righe correnti |
+| Nessun dato | Messaggio `emptyMessage` (default dizionario `datatable.empty`, it: "Nessun dato") |
+| Errore del loader | Messaggio di errore (`role="alert"`) con bottone **Riprova** al posto di tabella e paginator; emesso l'output `loadError` |
 
 **Convenzione API GPA (server-side):**
 - Request: `GET /endpoint?pagenumber=N&pagesize=M` (pagina 1-based)
@@ -26,9 +35,22 @@ La tabella mostra esattamente le righe restituite, senza righe placeholder di ri
 | `load` | `DatatableLoader \| null` | `null` | Funzione di caricamento HTTP |
 | `actions` | `DatatableAction[]` | `[]` | Bottoni azione per riga |
 | `selectionMode` | `DatatableSelectionMode` | `'none'` | Modalità di selezione righe (`'none'` \| `'single'` \| `'multi'`) |
+| `initialSelection` | `unknown[]` | `[]` | Righe pre-selezionate |
+| `rowKey` | `((row) => unknown) \| null` | `null` | Identità di una riga per la selezione (es. `row => row.id`). Senza, le righe si confrontano per riferimento |
 | `rowBackground` | `(row) => string \| null` | — | Colore di sfondo CSS della riga |
+| `emptyMessage` | `string` | dizionario `datatable.empty` (it: `'Nessun dato'`) | Testo mostrato quando non ci sono righe |
 | `pageSizeOptions` | `number[]` | `[10, 25, 50]` | Opzioni per il selettore pageSize |
 | `initialPageSize` | `number` | `10` | Dimensione pagina iniziale |
+
+### Output e API pubblica
+
+| Membro | Tipo | Descrizione |
+|--------|------|-------------|
+| `(selectionChange)` | `unknown[]` | Emesso a ogni cambio di selezione |
+| `(loadError)` | `unknown` | Errore del loader (la tabella mostra comunque messaggio e "Riprova") |
+| `selectedRows` | `Signal<unknown[]>` | Selezione corrente |
+| `refresh(resetPage?)` | `void` | Ricarica i dati; `true` torna a pagina 1 |
+| `clearSelection()` | `void` | Svuota la selezione |
 
 > `data` e `load` sono entrambi facoltativi. Fornire esattamente uno dei due; se nessuno è fornito la tabella rimane vuota (warning in dev).
 
@@ -165,6 +187,12 @@ Il sort viene applicato automaticamente sul dataset — basta aggiungere `sortab
 type DatatableSort = { field: string; dir: 'asc' | 'desc' } | null;
 ```
 
+Il primo click su un'intestazione ordina `asc`, il secondo `desc`; ogni cambio di ordinamento torna a pagina 1.
+
+### Accessibilità
+
+Le intestazioni ordinabili sono `<button type="button">` raggiungibili da tastiera (Tab + Invio/Spazio) e la cella `th` espone `aria-sort` (`ascending` / `descending` / `none`). I bottoni azione di riga hanno `aria-label` (= `tooltip`, o il nome dell'icona).
+
 ---
 
 ## Tipi di colonna
@@ -242,6 +270,25 @@ Aggiungere `selectionMode` per abilitare la selezione. Sono disponibili tre moda
 | `'single'` | radio button a sinistra | click per selezionare / ri-click per deselezionare |
 | `'multi'` | checkbox per riga + select-all nell'header | selezione multipla, persiste tra i cambi di pagina |
 
+### `rowKey` — selezione stabile con loader server-side
+
+Senza `rowKey` le righe selezionate si confrontano **per riferimento**. Con un loader server-side (`createPagedLoader` o loader custom) ogni fetch crea oggetti nuovi, quindi tornando su una pagina o dopo un `refresh()` la selezione non risulterebbe più evidenziata. Passare una funzione che estrae l'identità della riga:
+
+```html
+<core-datatable
+  [columns]="columns"
+  [load]="loader"
+  selectionMode="multi"
+  [rowKey]="byId"
+/>
+```
+
+```typescript
+readonly byId = (row: Ordine) => row.id;
+```
+
+> **Breaking:** con un loader server-side e la selezione attiva `rowKey` va passato. Con `[data]` o `createInMemoryLoader` (stessi oggetti in cache) il confronto per riferimento resta sufficiente.
+
 ### API selezione
 
 | | Tipo | Descrizione |
@@ -300,7 +347,7 @@ onRowSelect(row: unknown): void {
 
 > **`select-all` nell'header** agisce solo sulla pagina corrente. La selezione cross-page persiste automaticamente: selezionare dalla pagina 1, andare alla pagina 2 e selezionare altre righe — entrambe le selezioni sono in `selectedRows`.
 
-> **`rowBackground` e selezione**: se viene fornito sia `rowBackground` che `selectionMode`, il colore di `rowBackground` ha la precedenza sull'highlight di selezione (`bg-primary/5`).
+> **`rowBackground` e selezione**: se viene fornito sia `rowBackground` che `selectionMode`, il colore di `rowBackground` ha la precedenza sull'highlight di selezione (`bg-primary/5`). Entrambi ora sono visibili: le celle non hanno più uno sfondo bianco fisso che li copriva.
 
 ---
 
@@ -334,9 +381,9 @@ readonly actions: DatatableAction<User>[] = [
 | `disabled` | `(row) => boolean?` | Disabilita il bottone per quella riga |
 | `buttonClass` | `string?` | Classe CSS aggiuntiva da applicare al bottone |
 
-> **Colonna Actions automatica:** se tutte le azioni hanno `visible` che ritorna `false`, la colonna Actions scompare automaticamente.
+> **Colonna Actions automatica:** la colonna compare se almeno un'azione è visibile su almeno una riga della pagina corrente; altrimenti scompare. `visible` riceve **sempre una riga vera** (mai `null`), quindi predicati come `r => r.stato === 'BOZZA'` sono sicuri.
 
-> **Durante il caricamento** i bottoni azione sono nascosti insieme alle righe (`visibility: hidden`) — l'overlay spinner copre l'intera area tabella.
+> **Durante un ricaricamento** le righe correnti restano sotto lo spinner semitrasparente, che ne blocca l'interazione.
 
 ---
 
@@ -480,6 +527,43 @@ async afterSave() {
 ```
 T[]              // array diretto
 { body: T[] }    // convenzione GPA
+```
+
+---
+
+## Errori di caricamento — `loadError` e "Riprova"
+
+Se l'Observable del loader va in errore, la tabella nasconde righe e paginator e mostra il messaggio `datatable.loadError` (it: "Errore durante il caricamento dei dati") con il bottone **Riprova**, che rilancia la stessa pagina. L'errore è anche emesso su `(loadError)`:
+
+```html
+<core-datatable [columns]="columns" [load]="loader" (loadError)="onLoadError($event)" />
+```
+
+```typescript
+onLoadError(err: unknown): void {
+  console.error('Caricamento ordini fallito', err);
+}
+```
+
+---
+
+## Pagina oltre la fine
+
+Se la pagina corrente risulta vuota ma esistono dati (es. dopo aver cancellato l'ultima riga dell'ultima pagina e chiamato `refresh()`), la tabella torna automaticamente all'ultima pagina esistente invece di mostrare una pagina vuota.
+
+---
+
+## Spinner globale e `SKIP_LOADING`
+
+La tabella ha il proprio spinner. Le chiamate HTTP dei loader passano comunque dal `loadingInterceptor` e incrementano il contatore di `LoadingService`: se nella pagina c'è anche un `<core-loading-overlay />` e non si vuole il doppio spinner, il loader custom può marcare la richiesta con `SKIP_LOADING`:
+
+```typescript
+readonly loader: DatatableLoader<User> = (page, pageSize) =>
+  this.http.get<User[]>('/api/v1/users', {
+    params: { pagenumber: page, pagesize: pageSize },
+    observe: 'response',
+    context: new HttpContext().set(SKIP_LOADING, true),
+  }).pipe(map(r => ({ items: r.body ?? [], total: +(r.headers.get('totalCount') ?? 0) })));
 ```
 
 ---

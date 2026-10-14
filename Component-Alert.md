@@ -1,8 +1,10 @@
-# Alert (`core-alert`)
+# Alert (`AlertService`)
 
-Dialog modale informativo con un solo bottone di chiusura. Restituisce una `Promise<void>` che si risolve quando l'utente chiude il dialog. Utile per mostrare errori, avvisi o messaggi che richiedono attenzione prima di procedere.
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
 
-> `<core-alert />` è già incluso in `MainLayoutComponent`. Non è necessario aggiungerlo nelle singole pagine.
+Dialog modale informativo con un solo bottone di chiusura, basato su **`MatDialog`**. `alert(options)` restituisce una `Promise<void>` che si risolve quando l'utente chiude il dialog (bottone, **Esc** o backdrop). Utile per mostrare errori, avvisi o messaggi che richiedono attenzione prima di procedere.
+
+> **Nessun tag da aggiungere.** Il dialog è aperto da `MatDialog` e funziona in ogni layout. `<core-alert />` **non va messo** nei template: `AlertComponent` è solo il contenuto del dialog. Se presente da versioni precedenti, rimuoverlo.
 
 ---
 
@@ -30,23 +32,37 @@ export class MyComponent {
 
 ## API — `AlertService`
 
-### `alert(options): Promise<void>`
+### `alert(options: AlertOptions): Promise<void>`
 
 | Opzione | Tipo | Default | Descrizione |
 |---------|------|---------|-------------|
 | `message` | `string` | — | Testo del messaggio **(obbligatorio)** |
-| `title` | `string` | `'Avviso'` | Titolo del dialog |
-| `type` | `'info' \| 'success' \| 'warning' \| 'danger'` | `'info'` | Colore dell'intestazione |
-| `closeLabel` | `string` | `'Chiudi'` | Etichetta del bottone di chiusura |
+| `isHtml` | `boolean` | `false` | Se `true`, `message` è reso come HTML sanitizzato (come in [Confirm](Component-Confirm#messaggio-html--ishtml)) |
+| `title` | `string` | dizionario `alert.title` (it: `'Avviso'`) | Titolo del dialog |
+| `type` | `AlertType` = `'info' \| 'success' \| 'warning' \| 'danger'` | `'info'` | Colore e icona dell'intestazione |
+| `closeLabel` | `string` | dizionario `alert.close` (it: `'Chiudi'`) | Etichetta del bottone di chiusura |
+
+> **Breaking:** `AlertService.state` e `close()` non esistono più.
 
 ### Tipi e colori
 
-| `type` | Colore intestazione | Uso tipico |
-|--------|-------------------|------------|
-| `'info'` | Blu | Informazioni generali, istruzioni |
-| `'success'` | Verde | Completamento di un processo lungo |
-| `'warning'` | Giallo | Avvisi che richiedono attenzione |
-| `'danger'` | Rosso | Errori bloccanti, validazioni fallite |
+| `type` | Icona | Colore intestazione | Uso tipico |
+|--------|-------|-------------------|------------|
+| `'info'` | `info` | Blu | Informazioni generali, istruzioni |
+| `'success'` | `check_circle` | Verde | Completamento di un processo lungo |
+| `'warning'` | `warning` | Giallo | Avvisi che richiedono attenzione |
+| `'danger'` | `error` | Rosso | Errori bloccanti, validazioni fallite |
+
+I colori sono semantici fissi, indipendenti dal tema.
+
+---
+
+## Accessibilità e comportamento
+
+- `role="alertdialog"`, focus trap, focus iniziale sul bottone di chiusura, ripristino del focus (nativi di `MatDialog`)
+- **Esc**, click sul backdrop o bottone risolvono la `Promise`
+- Più avvisi si **impilano** e ognuno risolve la propria `Promise`
+- Larghezza `24rem`, `maxWidth: 95vw`, pannello con classi `ui core-dialog`
 
 ---
 
@@ -63,6 +79,17 @@ await this.alert.alert({
 });
 ```
 
+### Messaggio formattato
+
+```typescript
+await this.alert.alert({
+  title:   'Importazione parziale',
+  message: 'Importati <b>120</b> record.<ul><li>3 scartati per CF non valido</li><li>1 duplicato</li></ul>',
+  isHtml:  true,
+  type:    'warning',
+});
+```
+
 ### Avviso prima di un'azione
 
 ```typescript
@@ -72,17 +99,6 @@ await this.alert.alert({
   type:    'warning',
 });
 // L'utente ha letto il messaggio — procedi
-```
-
-### Conferma completamento
-
-```typescript
-await this.alert.alert({
-  title:      'Importazione completata',
-  message:    `Sono stati importati ${count} record con successo.`,
-  type:       'success',
-  closeLabel: 'Ottimo',
-});
 ```
 
 ### In una catena async
@@ -115,23 +131,8 @@ async elabora() {
 |-|:-:|:-:|
 | Bottoni | Solo chiusura | Conferma + Annulla |
 | Ritorna | `Promise<void>` | `Promise<boolean>` |
+| Ruolo ARIA | `alertdialog` | `dialog` |
 | Uso | Informare l'utente | Richiedere una scelta |
-
----
-
-## Aggiunta manuale (layout custom)
-
-```typescript
-import { AlertComponent } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
-
-@Component({
-  imports: [AlertComponent],
-  template: `
-    <router-outlet />
-    <core-alert />
-  `
-})
-```
 
 ---
 
@@ -139,4 +140,4 @@ import { AlertComponent } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
 
 - → [Confirm](Component-Confirm) — dialog con scelta booleana
 - → [Toast](Component-Toast) — notifiche automatiche non bloccanti
-- → [MainLayout](Layout-Main) — include già `core-alert`
+- → [FullLayout](Layout-Full) — nessun tag da aggiungere nel layout

@@ -1,5 +1,7 @@
 # Temi e branding
 
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+
 La libreria usa Angular Material 3 come sistema di design e Tailwind CSS v4 per le utility. I due sistemi sono collegati tramite un bridge di variabili CSS.
 
 ---
@@ -18,7 +20,7 @@ Il tema si seleziona nel file `environment.json`:
 { "theme": "gpa" }
 ```
 
-`StyleManagerService` aggiunge la classe corrispondente su `<body>` (es. `<body class="gpa">`). Il cambio è reattivo: se `environmentSig().theme` cambia a runtime, il tema si aggiorna automaticamente tramite un `effect()`.
+`StyleManagerService` aggiunge la classe corrispondente su `<body>` (es. `<body class="ui gpa">`), rimuovendo quella degli altri temi noti (`gpa`, `cobalt`, `forest`); un valore sconosciuto non applica alcun tema. Il cambio è reattivo: se `environment().theme` cambia a runtime, il tema si aggiorna automaticamente tramite un `effect()` di `SystemService`.
 
 ---
 
@@ -75,22 +77,33 @@ Il logo viene mostrato nel pannello app-switcher se il campo `logoUrl` è presen
 
 Il valore può essere qualsiasi URL pubblicamente raggiungibile (HTTPS, CDN, path relativo all'origine). Se il campo è assente o `undefined`, il logo non viene mostrato.
 
-Il componente renderizza:
+Il componente renderizza (con `NgOptimizedImage`, dentro un link a `/` che chiude il pannello):
 ```html
-<img class="app-logo-img" [src]="environment()!.logoUrl" alt="Logo" />
+<img class="app-logo-img bg-surface" [ngSrc]="environment()!.logoUrl!" width="96" height="96" alt="Logo" />
 ```
 
-con stile circolare (`border-radius: 50%`, `object-fit: cover`, 96×96 px).
+con stile circolare (`border-radius: 50%`, `object-fit: cover`, 96×96 px, bordo bianco e ombra).
 
 ---
 
 ## Aggiungere un tema personalizzato
 
 1. Creare `styles/_mytema-colors.scss` con le variabili colore MD3
-2. Creare `styles/_mytema-theme.scss` che include il color bridge:
+2. Creare `styles/_mytema-theme.scss` sul modello di `_gpa-theme.scss`, includendo il color bridge **dentro** il selettore del tema:
    ```scss
-   @use 'mytema-colors' as mytema-theme;
+   @use '@angular/material' as mat;
+   @use 'mytema-colors' as mytema-colors;
    @use 'color-bridge';
+
+   $mytema-theme: mat.define-theme((
+     color: (
+       theme-type: light,
+       primary:  mytema-colors.$primary-palette,
+       tertiary: mytema-colors.$tertiary-palette,
+     ),
+     typography: (brand-family: 'Roboto, sans-serif', plain-family: 'Roboto, sans-serif'),
+     density: (scale: -2),
+   ));
 
    .mytema {
      @include mat.all-component-themes($mytema-theme);
@@ -106,17 +119,27 @@ con stile circolare (`border-radius: 50%`, `object-fit: cover`, 96×96 px).
 
 ---
 
+## La classe `.ui` e il preflight
+
+Le utility Tailwind della libreria sono **scopate alla classe `.ui`** (`important: '.ui'` nel `tailwind.config.js`): in `components.css` compaiono come `.ui .flex`, e nell'app il variant `ui:` (`@custom-variant ui (.ui &)` in `src/tailwind-app.css`) genera `ui:flex` & co. Per questo `ng add` aggiunge `class="ui"` al `<body>` di `src/index.html`, **conservando le classi già presenti** (es. `mat-typography` messo da `ng add @angular/material`; prima la sostituzione falliva in silenzio e nessuna utility della libreria si applicava). Layout, componenti e dialog della libreria aggiungono comunque `ui` al proprio host o pannello.
+
+Se `<body>` non viene trovato, lo schematic avvisa: aggiungere a mano `class="ui"`.
+
+> **Preflight globale (voluto).** `styles/components.css` include il preflight di Tailwind (reset di margin, padding, bordi, ecc.) **globale**, non limitato a `.ui`. È un comportamento voluto: layout e componenti della libreria contano su quel reset. Gli stili dell'app che si basano sui default del browser (es. margini di `h1`/`p`, bordi dei `button`) vanno espressi esplicitamente.
+
+---
+
 ## Tailwind in libreria vs app
 
 | File | Scopo | Chi lo genera |
 |------|-------|---------------|
 | `styles/components.css` | Pre-built Tailwind della libreria | `npm run build:components-css` (maintainer) |
-| `src/tailwind-app.css` | Tailwind specifico dell'app (solo utilities) | `ng add` schematic (una volta per app) |
+| `src/tailwind-app.css` | Tailwind specifico dell'app (`tailwindcss/theme` + `tailwindcss/utilities`, senza preflight) | `ng add` schematic (una volta per app) |
 | `styles/mat-theme-bridge.css` | Token `@theme {}` per Tailwind | Libreria (pubblicato come asset) |
 
-Le classi Tailwind usate nei template della libreria finiscono in `components.css`. Le classi usate nei template dell'app consumante finiscono in `tailwind-app.css` (compilato a build time dell'app, scansiona `src/**`).
+Le classi Tailwind usate nei template della libreria finiscono in `components.css`. Le classi usate nei template dell'app consumante finiscono in `tailwind-app.css` (compilato a build time dell'app, scansiona `src/` tramite `@source "."`).
 
-> **Attenzione:** classi Tailwind restituite dinamicamente da funzioni (es. `rowBackground`) non vengono rilevate dallo scanner. Usare valori CSS diretti in questi casi.
+> **Attenzione:** classi Tailwind costruite dinamicamente da funzioni non vengono rilevate dallo scanner. `rowBackground` della DataTable restituisce infatti un colore CSS (applicato come `background-color`), non una classe: usare valori CSS diretti (hex, `rgba`, `var(--mat-sys-…)`).
 
 ---
 

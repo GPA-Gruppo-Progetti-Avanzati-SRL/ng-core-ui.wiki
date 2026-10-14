@@ -1,5 +1,7 @@
 # LoadingService
 
+> Allineata al commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a) di ng-core-ui.
+
 Servizio singleton (`providedIn: 'root'`) che gestisce lo stato di caricamento globale tramite un contatore interno. Più operazioni concorrenti possono richiedere lo spinner indipendentemente — lo spinner scompare solo quando tutte le operazioni sono completate.
 
 ---
@@ -55,20 +57,20 @@ readonly loading = inject(LoadingService);
 
 ## Integrazione automatica con HTTP
 
-Aggiungere `loadingInterceptor` per gestire automaticamente lo stato di caricamento su tutte le chiamate HTTP:
+`loadingInterceptor` è **già registrato da `provideGPAUICore()`**: ogni chiamata HTTP chiama automaticamente `show()` all'inizio e `hide()` al completamento. Non serve aggiungerlo in `withInterceptors`.
+
+Per escludere una singola richiesta (polling, autocomplete, chiamate in background) usare `SKIP_LOADING`:
 
 ```typescript
-// app.config.ts
-provideHttpClient(
-  withInterceptors([contextInterceptor, loadingInterceptor])
-)
-```
+import { HttpContext } from '@angular/common/http';
+import { SKIP_LOADING } from '@gpa-gruppo-progetti-avanzati-srl/ng-core-ui';
 
-Con l'interceptor attivo, ogni chiamata HTTP chiama automaticamente `show()` all'inizio e `hide()` al completamento.
+this.http.get('/api/stato', { context: new HttpContext().set(SKIP_LOADING, true) });
+```
 
 ---
 
 ## Vedi anche
 
 - → [Loading Overlay](Component-Loading) — componente visuale spinner
-- → [Interceptors](Interceptors) — `loadingInterceptor` e `contextInterceptor`
+- → [Interceptors](Interceptors) — `loadingInterceptor`, `SKIP_LOADING` e gli altri interceptor

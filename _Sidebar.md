@@ -7,6 +7,7 @@
 ### Per iniziare
 - [Installazione e setup](Getting-Started)
 - [Configurazione ambiente](Configuration)
+- [Testi e lingua](Testi-e-Lingua)
 - [Routing e permessi](Routing)
 - [Claude Code Skills](Getting-Started#claude-code-skills-opzionale)
 
@@ -36,3 +37,7 @@
 
 ### Temi e stili
 - [Temi e branding](Theming)
+
+---
+
+Commit [`298bd68`](https://github.com/GPA-Gruppo-Progetti-Avanzati-SRL/ng-core-ui/commit/298bd686bd80e2137f6af17fe67c24c629edaa8a)
